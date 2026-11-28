@@ -37,3 +37,4 @@ use the editor.
 - Persist synthetic sessions through server functions using hashed private session capabilities and a service-only table; these are isolated demonstrations, not clinical accounts or clinician authorization.
 - Keep every named clinician workspace on its own TanStack content route with unique metadata, so navigation, SSR and page previews stay consistent.
 - Keep AI explicitly simulated until a validated server-side model integration is added; unfamiliar source notes require review and must not inherit seed clinical thresholds.
+- Clinician overview metrics filter the patient queue via props on PatientTable; priorities are derived only from recorded alerts and draft plans so the section never invents clinical advice.

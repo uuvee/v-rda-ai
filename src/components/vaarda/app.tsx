@@ -16,7 +16,19 @@ import {
   Check,
   Menu,
   HeartPulse,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut,
+  UserRound,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { actions, useVaarda, setState, type State } from "@/lib/vaarda";
 import { readDemoSession, saveDemoSession } from "@/lib/demo-session.functions";
@@ -46,6 +58,16 @@ export function VaardaApp({
   const [started, setStarted] = useState(false);
   const [profile, setProfile] = useState(false);
   const [cloud, setCloud] = useState("Connecting");
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(localStorage.getItem("vaarda-sidebar-collapsed") === "1");
+  }, []);
+  const toggleSidebar = () => {
+    setCollapsed((c) => {
+      localStorage.setItem("vaarda-sidebar-collapsed", c ? "0" : "1");
+      return !c;
+    });
+  };
   const read = useServerFn(readDemoSession);
   const save = useServerFn(saveDemoSession);
   const [session, setSession] = useState<string | null>(null);
@@ -130,7 +152,7 @@ export function VaardaApp({
             className={mode === "patient" ? "selected" : ""}
           >
             <Link to="/patient">
-              <Smartphone /> Patient View
+              <Smartphone /> Patient
             </Link>
           </Button>
           <Button
@@ -140,7 +162,7 @@ export function VaardaApp({
             className={mode === "clinician" ? "selected" : ""}
           >
             <Link to="/">
-              <Monitor /> Clinician View
+              <Monitor /> Clinician
             </Link>
           </Button>
           <Button asChild variant="ghost" size="sm" className={mode === "demo" ? "selected" : ""}>
@@ -158,11 +180,36 @@ export function VaardaApp({
               <Bell />
             </Link>
           </Button>
-          <div className="user-avatar">SH</div>
-          <div className="user-info text-xs">
-            <strong>Dr Sara Holm</strong>
-            <p className="text-muted-foreground text-[10px] mt-1">HF care team · Demo</p>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="profile-trigger" aria-label="Clinician profile">
+              <span className="user-avatar">SH</span>
+              <ChevronDown className="size-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>
+                <div className="text-sm font-semibold">Dr Sara Holm</div>
+                <div className="text-xs font-normal text-muted-foreground">
+                  HF care team · Demo account
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setHelp(true)}>
+                <HelpCircle /> Demo guide
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/governance">
+                  <ShieldCheck /> Safety & governance
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled>
+                <UserRound /> Synthetic demo profile
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                <LogOut /> No sign-in in this demo
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             className="mobile-menu"
             variant="ghost"
@@ -228,48 +275,60 @@ export function VaardaApp({
       )}
       {mode === "clinician" && (
         <div className="shell">
-          <aside className="sidebar">
-            <div className="nav-caption">Care management</div>
-            <nav aria-label="Clinician navigation">
-              {sections.slice(0, 7).map(({ path, label, icon: Icon }) => (
-                <Link
-                  to={path}
-                  key={path}
-                  className={`nav-link ${section === path ? "active" : ""}`}
-                >
-                  <Icon />
-                  {label}
-                  {path === "/alerts" && (
-                    <span className="nav-count">{s.alerts.filter((a) => !a.resolved).length}</span>
-                  )}
-                </Link>
-              ))}
-            </nav>
-            <div className="nav-caption mt-6">Platform</div>
-            <nav>
-              {sections.slice(7).map(({ path, label, icon: Icon }) => (
-                <Link
-                  to={path}
-                  key={path}
-                  className={`nav-link ${section === path ? "active" : ""}`}
-                >
-                  <Icon />
-                  {label}
-                </Link>
-              ))}
-            </nav>
+          <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+            {(
+              [
+                ["Clinical workspace", 0, 5],
+                ["Care coordination", 5, 7],
+                ["Platform", 7, 10],
+              ] as const
+            ).map(([caption, from, to]) => (
+              <div className="nav-group" key={caption}>
+                <div className="nav-caption">{caption}</div>
+                <nav aria-label={caption}>
+                  {sections.slice(from, to).map(({ path, label, icon: Icon }) => (
+                    <Link
+                      to={path}
+                      key={path}
+                      title={collapsed ? label : undefined}
+                      aria-label={collapsed ? label : undefined}
+                      className={`nav-link ${section === path ? "active" : ""}`}
+                    >
+                      <Icon />
+                      <span className="nav-label">{label}</span>
+                      {path === "/alerts" && (
+                        <span className="nav-count">
+                          {s.alerts.filter((a) => !a.resolved).length}
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            ))}
             <div className="sidebar-bottom">
               <Button
                 variant="ghost"
                 className="w-full justify-start text-muted-foreground"
                 onClick={() => setHelp(true)}
+                aria-label="Demo guide"
               >
-                <HelpCircle /> Demo guide
+                <HelpCircle /> <span className="hide-collapsed">Demo guide</span>
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-muted-foreground"
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+                <span className="hide-collapsed">Collapse</span>
               </Button>
               <div className="care-note">
-                <HeartPulse className="size-5 text-primary" />
-                <strong>Connected care. Human decisions.</strong>Every recovery journey starts with
-                clinician approval.<p className="text-[9px] mt-3">{cloud}</p>
+                <HeartPulse className="size-4 text-primary" />
+                <strong>Connected care. Human decisions.</strong>
+                Every recovery journey starts with clinician approval.
+                <div className="cloud-dot">{cloud}</div>
               </div>
             </div>
           </aside>

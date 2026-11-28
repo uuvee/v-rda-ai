@@ -40,8 +40,8 @@ export const sections = [
   { path: "/", label: "Overview", icon: HeartPulse },
   { path: "/patients", label: "Patients", icon: Users },
   { path: "/discharge-planning", label: "Discharge Planning", icon: FileText },
-  { path: "/follow-up", label: "Follow-up Queue", icon: ClipboardList },
-  { path: "/alerts", label: "Clinical Alerts", icon: CircleAlert },
+  { path: "/follow-up", label: "Follow-ups", icon: ClipboardList },
+  { path: "/alerts", label: "Alerts", icon: CircleAlert },
   { path: "/care-plans", label: "Care Plans", icon: Activity },
   { path: "/appointments", label: "Appointments", icon: CalendarDays },
   { path: "/interoperability", label: "Interoperability", icon: Code2 },
@@ -64,16 +64,16 @@ export function Clinician({ section = "/" }: { section?: Section }) {
           <h1>{section === "/" ? "Clinical overview" : title}</h1>
           <p>
             {section === "/"
-              ? "A clear picture of recovery. Your attention where it matters most."
+              ? "Your patients. Their recovery. Your next priorities."
               : descriptions[section]}
           </p>
         </div>
         <div className="heading-actions">
           <span className="subtle-date">
-            <CalendarDays /> 28 November 2026
+            <CalendarDays /> Saturday, 28 November 2026
           </span>
           {section === "/" && (
-            <Button asChild size="sm">
+            <Button asChild>
               <Link to="/discharge-planning">
                 <Plus /> New recovery plan
               </Link>
@@ -129,53 +129,138 @@ const descriptions: Record<Section, string> = {
 };
 
 function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void }) {
+  const [filter, setFilter] = useState("all");
   const metrics = [
     {
       name: "Active patients",
       value: s.patients.length,
-      foot: "In their first 30 days of recovery",
       Icon: Users,
       tone: "green",
+      filter: "all",
     },
     {
       name: "Clinical review required",
       value: s.patients.filter((p) => p.status === "amber").length,
-      foot: "According to approved care plans",
       Icon: CircleAlert,
       tone: "amber",
+      filter: "amber",
     },
     {
       name: "Urgent escalations",
       value: s.alerts.filter((a) => a.level === "red" && !a.resolved).length,
-      foot: "Immediate attention required",
       Icon: TriangleAlert,
       tone: "red",
+      filter: "red",
     },
     {
       name: "Missing check-ins",
       value: s.patients.filter((p) => p.status === "grey").length,
-      foot: "Follow-up needed · status unknown",
       Icon: Clock3,
       tone: "grey",
+      filter: "grey",
     },
   ];
+  const rank = { red: 0, amber: 1, grey: 2, green: 3 };
+  const priorities = [
+    ...s.alerts
+      .filter((a) => !a.resolved)
+      .map((a) => {
+        const p = s.patients.find((x) => x.id === a.patientId);
+        return {
+          key: a.id,
+          level: a.level as Status | "teal",
+          patient: p,
+          title: p?.name ?? "Patient",
+          text:
+            a.level === "grey"
+              ? `Scheduled monitoring missed: ${a.trigger.toLowerCase()}. Status unknown until contact.`
+              : `${a.trigger}. Flagged for review under the approved care plan.`,
+          tag:
+            a.level === "red"
+              ? "Urgent review"
+              : a.level === "amber"
+                ? "Needs review"
+                : "Missed monitoring",
+        };
+      }),
+    ...Object.values(s.plans)
+      .filter((pl) => pl.status === "draft")
+      .map((pl) => {
+        const id = Object.keys(s.plans).find((k) => s.plans[k] === pl) ?? "";
+        const p = s.patients.find((x) => x.id === id);
+        return {
+          key: `plan-${id}`,
+          level: "teal" as const,
+          patient: p,
+          title: p?.name ?? "Draft plan",
+          text: "A simulated recovery-plan draft is waiting for your review. Nothing reaches the patient until you approve.",
+          tag: "Approval pending",
+        };
+      }),
+  ]
+    .sort((x, y) => (rank[x.level as Status] ?? 4) - (rank[y.level as Status] ?? 4))
+    .slice(0, 3);
   return (
     <>
-      <div className="overview-stats">
-        {metrics.map(({ name, value, foot, Icon, tone }) => (
-          <div key={name} className={`metric tone-${tone}`}>
-            <div className="metric-top">
-              {name}
-              <span className="metric-icon">
-                <Icon />
-              </span>
-            </div>
-            <div className="metric-value">{value.toString().padStart(2, "0")}</div>
-            <div className="metric-foot">{foot}</div>
-          </div>
+      <div className="metrics-strip" role="group" aria-label="Filter the patient queue">
+        {metrics.map(({ name, value, Icon, tone, filter: f }) => (
+          <button
+            type="button"
+            key={name}
+            aria-pressed={filter === f}
+            onClick={() => setFilter(filter === f && f !== "all" ? "all" : f)}
+            className={`metric-button tone-${tone} ${filter === f ? "active" : ""}`}
+          >
+            <span className="metric-icon">
+              <Icon />
+            </span>
+            <span>
+              <span className="metric-value block">{value}</span>
+              <span className="metric-label">{name}</span>
+            </span>
+          </button>
         ))}
       </div>
-      <PatientTable s={s} onPatient={onPatient} />
+      <section className="priorities" aria-labelledby="priorities-title">
+        <div className="relative z-[1] flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="priorities-title">Your clinical priorities</h2>
+            <span className="eyebrow">
+              <Sparkles /> AI-assisted insights · Clinician-controlled decisions
+            </span>
+          </div>
+          <Button variant="secondary" size="sm" asChild>
+            <Link to="/alerts">
+              Review all alerts <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+        <div className="priority-list">
+          {priorities.length ? (
+            priorities.map((x) => (
+              <button
+                type="button"
+                key={x.key}
+                className="priority-item"
+                onClick={() => x.patient && onPatient(x.patient)}
+              >
+                <span className={`priority-tag ${x.level}`}>{x.tag}</span>
+                <strong>{x.title}</strong>
+                <p>{x.text}</p>
+                <span className="priority-cta">
+                  Open patient <ArrowRight className="size-3" />
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="priority-item">
+              <strong>No open priorities</strong>
+              <p>All recorded check-ins are within approved care-plan thresholds.</p>
+            </div>
+          )}
+        </div>
+      </section>
+      <PatientTable s={s} onPatient={onPatient} filter={filter} onFilter={setFilter} />
       <div className="lower-grid">
         <Panel
           title="Attention needed"
@@ -277,9 +362,21 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
     </>
   );
 }
-function PatientTable({ s, onPatient }: { s: State; onPatient: (p: Patient) => void }) {
+function PatientTable({
+  s,
+  onPatient,
+  filter: outerFilter,
+  onFilter,
+}: {
+  s: State;
+  onPatient: (p: Patient) => void;
+  filter?: string;
+  onFilter?: (f: string) => void;
+}) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [innerFilter, setInnerFilter] = useState("all");
+  const filter = outerFilter ?? innerFilter;
+  const setFilter = onFilter ?? setInnerFilter;
   const [sort, setSort] = useState("priority");
   const rank = { red: 0, amber: 1, grey: 2, green: 3 };
   const patients = s.patients
@@ -340,7 +437,7 @@ function PatientTable({ s, onPatient }: { s: State; onPatient: (p: Patient) => v
           </thead>
           <tbody>
             {patients.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} onClick={() => onPatient(p)}>
                 <td>
                   <div className="patient-cell">
                     <div className={`patient-avatar ${p.status}`}>
@@ -376,7 +473,10 @@ function PatientTable({ s, onPatient }: { s: State; onPatient: (p: Patient) => v
                     variant="ghost"
                     size="icon"
                     aria-label={`Open ${p.name}`}
-                    onClick={() => onPatient(p)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPatient(p);
+                    }}
                   >
                     <ChevronRight />
                   </Button>
