@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { actions, useVaarda, t, DEMO_MESSAGE, type Lang, type ActivityState } from "@/lib/vaarda";
 import { Modal, Empty, WeightChart } from "./common";
+import { DailyProgressCard, JourneyPath, Achievements } from "./engagement";
 import { toast } from "sonner";
 
 export function PatientPortal({ live = false }: { live?: boolean }) {
@@ -90,6 +91,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
     setRecording(true);
     r.start();
   };
+  const gamify = s.gamification !== false;
   if (!p) return null;
   const acts = plan?.activities.filter((a) => a.day === 1 || a.day === day) ?? [];
   const done = acts.filter((a) => a.state === "completed").length;
@@ -279,6 +281,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                   </p>
                 </section>
               )}
+              {gamify && <DailyProgressCard s={s} activities={acts} />}
               <div className="section-heading">
                 <h2>{lang === "sv" ? "Idag" : "Today"}</h2>
                 <span className="approved-tag">
@@ -348,6 +351,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
               </Button>
             </>
           )}
+          {gamify && plan && <JourneyPath day={p.day} />}
+          {gamify && plan && <Achievements s={s} />}
           <div className="patient-section">
             <h2>{lang === "sv" ? "Nästa besök" : "Next appointments"}</h2>
             {s.appointments
@@ -750,6 +755,14 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                 />
               </label>
             ))}
+            <label className="prefs">
+              {lang === "sv" ? "Framsteg, milstolpar och utmärkelser" : "Progress, streaks and achievements"}
+              <input
+                type="checkbox"
+                checked={gamify}
+                onChange={(e) => actions.prefs({ gamification: e.target.checked })}
+              />
+            </label>
             <div className="field">
               <label>Non-clinical check-in reminder</label>
               <input

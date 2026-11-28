@@ -93,6 +93,8 @@ export interface State {
   contrast: boolean;
   simple: boolean;
   channel: "app" | "sms" | "voice";
+  /** Optional encouragement features; undefined means on. */
+  gamification?: boolean;
 }
 
 export const ERIK_NOTE = `SYNTHETIC AND ILLUSTRATIVE NOTE — NOT REAL PATIENT DATA.
@@ -862,7 +864,7 @@ export const actions = {
       ...s,
       sync: [`${now()} — simulated sync, ${fhirBundle(s).entry.length} resources`, ...s.sync],
     })),
-  prefs: (p: Partial<Pick<State, "lang" | "largeText" | "contrast" | "simple" | "channel">>) =>
+  prefs: (p: Partial<Pick<State, "lang" | "largeText" | "contrast" | "simple" | "channel" | "gamification">>) =>
     setState((s) => ({ ...s, ...p })),
 };
 

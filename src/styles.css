@@ -1873,3 +1873,33 @@ input, select, textarea { border-radius: 10px; font-size: 14px; }
 .wordmark em { color: var(--primary); font-style: normal; }
 .wordmark svg { color: var(--primary); }
 .sidebar .care-note, .sidebar .care-note * { color: oklch(0.9 0.025 280); } .sidebar .care-note strong, .sidebar .care-note b, .sidebar .care-note h3, .sidebar .care-note h4 { color: #fff; }
+/* ───────── Patient engagement layer ───────── */
+.engage-card { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 20px; align-items: center; padding: 20px; margin-top: 16px; border-radius: 16px; background: var(--teal-soft); }
+.engage-ring { width: 88px; height: 88px; border-radius: 999px; display: grid; place-content: center; text-align: center; background: radial-gradient(closest-side, var(--card) 78%, transparent 80%), conic-gradient(var(--primary) var(--pct), var(--lavender) 0); }
+.engage-ring strong { font-family: var(--font-display); font-size: 20px; color: var(--navy); line-height: 1; }
+.engage-ring span { font-size: 12px; color: var(--muted-foreground); }
+.engage-message { font-size: 17px; font-weight: 600; color: var(--navy); }
+.engage-meta { color: var(--muted-foreground); margin-top: 4px; }
+.engage-streak { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--dark-teal); font-weight: 500; }
+.engage-streak svg { width: 16px; height: 16px; flex-shrink: 0; }
+.patient-shell p.engage-note, .engage-note { font-size: 13px; color: var(--muted-foreground); margin-top: 6px; }
+.journey-path { display: flex; justify-content: space-between; list-style: none; padding: 0; margin: 16px 0 12px; position: relative; }
+.journey-path::before { content: ""; position: absolute; left: 20px; right: 20px; top: 50%; height: 2px; background: var(--lavender); }
+.journey-path li { position: relative; }
+.journey-path button { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; font-weight: 650; background: var(--card); color: var(--muted-foreground); border: 2px solid var(--lavender); transition: transform .15s ease, box-shadow .15s ease; }
+.journey-path button svg { width: 18px; height: 18px; }
+.journey-path button:hover { transform: scale(1.06); }
+.journey-path button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.journey-path button[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--teal-soft); }
+.journey-path li.completed button { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.journey-path li.current button { background: var(--teal-soft); border-color: var(--primary); color: var(--navy); }
+.journey-detail { padding: 14px 16px; border-radius: 12px; background: var(--card); color: var(--muted-foreground); }
+.journey-detail strong { color: var(--navy); }
+.badge-grid { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.badge-grid li { display: grid; gap: 4px; padding: 14px; border-radius: 14px; background: var(--card); opacity: .7; }
+.badge-grid li.earned { background: var(--teal-soft); opacity: 1; }
+.badge-grid strong { font-size: 14px; color: var(--navy); }
+.badge-grid small { font-size: 12px; color: var(--muted-foreground); line-height: 1.4; }
+.badge-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); margin-bottom: 4px; }
+.badge-icon svg { width: 18px; height: 18px; }
+.earned .badge-icon { background: var(--lavender); color: var(--dark-teal); }
