@@ -311,7 +311,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
         >
           {[
             {
-              name: "Erik Andersson",
+              name: "Nils Lindqvist",
               type: "Laboratory appointment",
               date: "30",
               month: "NOV",
@@ -325,7 +325,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
               when: "10:00 · Simulated appointment",
             },
             {
-              name: "Erik Andersson",
+              name: "Nils Lindqvist",
               type: "Cardiology consultation",
               date: "08",
               month: "DEC",
@@ -395,7 +395,7 @@ function PatientTable({
   return (
     <Panel
       title="Patient recovery monitor"
-      subtitle="Heart failure · 30-day care-transition programme"
+      subtitle="AI Care-Transition Orchestrator for Post-Discharge Heart Failure · 14-day plan"
       action={<span className="status-pill green">Live recovery updates</span>}
     >
       <div className="table-tools">
@@ -473,7 +473,7 @@ function PatientTable({
                 </td>
                 <td>
                   <strong>Day {p.day}</strong>
-                  <div className="mt-1 text-[9px] text-muted-foreground">of 30 days</div>
+                  <div className="mt-1 text-[9px] text-muted-foreground">of 14 days</div>
                 </td>
                 <td>{p.lastCheckIn}</td>
                 <td>
@@ -547,7 +547,7 @@ export function Planning() {
               <div className="field">
                 <label>Patient</label>
                 <select aria-label="Discharge patient">
-                  <option>Erik Andersson · SYN-ERIK</option>
+                  <option>Nils Lindqvist · SYN-LINDQVIST</option>
                 </select>
               </div>
               <div className="field">
@@ -566,7 +566,7 @@ export function Planning() {
                 <input
                   aria-label="Recovery period"
                   readOnly
-                  value="30 days · detailed first 14 days"
+                  value="14-day personalised plan"
                 />
               </div>
             </div>
@@ -601,7 +601,7 @@ export function Planning() {
         >
           {!p && (
             <Empty title="A connected recovery starts here">
-              Generate a draft from Erik's discharge instructions.
+              Generate a draft from Mr. Lindqvist's discharge instructions.
             </Empty>
           )}
           {p && (
@@ -612,7 +612,7 @@ export function Planning() {
                     Approved by {p.approvedBy} ·{" "}
                     {p.approvedAt && new Date(p.approvedAt).toLocaleString()}
                     <br />
-                    Active in Erik's patient portal. To change clinical instructions, generate a new
+                    Active in Mr. Lindqvist's patient portal. To change clinical instructions, generate a new
                     version.
                   </div>
                 </div>
@@ -871,7 +871,17 @@ export function PatientProfile({ patient, onClose }: { patient: Patient; onClose
               plan.activities.map((a) => (
                 <div className="flex justify-between border-b border-border pb-2" key={a.id}>
                   <span>{a.title}</span>
-                  <span className="text-muted-foreground">{a.state}</span>
+                  <span className="text-muted-foreground text-right">
+                    {a.state}
+                    {a.record && (
+                      <small className="block">
+                        {a.record.kind === "unavailable" ? "Missing: " : ""}
+                        {a.record.value} ·{" "}
+                        {new Date(a.record.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                        {a.record.corrections.length ? ` · corrected (was ${a.record.corrections.at(-1)!.value})` : ""}
+                      </small>
+                    )}
+                  </span>
                 </div>
               ))
             ) : (
@@ -893,7 +903,7 @@ export function PatientProfile({ patient, onClose }: { patient: Patient; onClose
             <Button
               onClick={() => {
                 if (patient.id !== "erik") {
-                  toast.info("Follow-up generation is available for Erik in this demonstration.");
+                  toast.info("Follow-up generation is available for Mr. Lindqvist in this demonstration.");
                   return;
                 }
                 actions.genBrief();

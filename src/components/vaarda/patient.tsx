@@ -22,7 +22,8 @@ import {
   Footprints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { actions, useVaarda, t, DEMO_MESSAGE, type Lang, type ActivityState } from "@/lib/vaarda";
+import { actions, useVaarda, t, DEMO_MESSAGE, PROGRAMME_DAYS, parseMeasurement, type Lang } from "@/lib/vaarda";
+import { ActivityScreen, kindOf } from "./activity";
 import { Modal, Empty, WeightChart } from "./common";
 import { DailyProgressCard, JourneyPath, Achievements, WeekCalendar, Suggestions, UpcomingMilestones } from "./engagement";
 import type { SuggestionAction } from "@/lib/engagement";
@@ -32,7 +33,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
   const s = useVaarda();
   const [tab, setTab] = useState("today");
   const [prefs, setPrefs] = useState(false);
-  const [day, setDay] = useState(4);
+  const [day, setDay] = useState(3);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [reminder, setReminder] = useState("18:00");
   const p = s.patients.find((p) => p.id === "erik");
   const plan = s.plans["erik"]?.status === "approved" ? s.plans["erik"] : undefined;
@@ -104,6 +106,28 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
   const next = [...acts]
     .filter((a) => a.state === "pending")
     .sort((x, y) => hour(x.time) - hour(y.time))[0];
+  const open = (a: { id: string; category: string; title: string }) => {
+    if (kindOf(a) === "checkin") {
+      setOpenId(null);
+      setTab("checkin");
+    } else setOpenId(a.id);
+  };
+  const opened = acts.find((a) => a.id === openId);
+  const after = opened
+    ? [...acts]
+        .filter((a) => a.state === "pending" && a.id !== opened.id)
+        .sort((x, y) => hour(x.time) - hour(y.time))[0]
+    : undefined;
+  const startLabel = (a: { category: string; title: string }) => {
+    const k = kindOf(a);
+    const sv = lang === "sv";
+    if (k === "weight") return sv ? "Registrera vikt" : "Record weight";
+    if (k === "bp") return sv ? "Registrera blodtryck" : "Record blood pressure";
+    if (k === "medication") return sv ? "Registrera läkemedel" : "Record medication";
+    if (k === "checkin") return sv ? "Starta avstämning" : "Start check-in";
+    if (k === "exercise") return sv ? "Registrera aktivitet" : "Record activity";
+    return sv ? "Visa detaljer" : "View details";
+  };
   const groupLabels =
     lang === "sv" ? ["Morgon", "Eftermiddag", "Kväll"] : ["Morning", "Afternoon", "Evening"];
   const groups = [
@@ -161,7 +185,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
       <div className="flex items-center justify-between mb-5">
         <span className="recovery-day mb-0">
           <HeartPulse className="size-4" />
-          {t(lang, "day")} {p.day} {t(lang, "of")} 30
+          {t(lang, "day")} {p.day} {t(lang, "of")} {PROGRAMME_DAYS}
         </span>
         <Button
           variant="ghost"
@@ -172,16 +196,30 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
           <Settings />
         </Button>
       </div>
-      {tab === "today" && (
+      {tab === "today" && opened && (
+        <ActivityScreen
+          key={opened.id}
+          activity={opened}
+          lang={lang}
+          title={translateActivity(lang, opened.title)}
+          speak={speak}
+          gamify={gamify}
+          lastWeight={p.weights.at(-1)}
+          hasNext={!!after}
+          onNext={() => (after ? open(after) : setOpenId(null))}
+          onBack={() => setOpenId(null)}
+        />
+      )}
+      {tab === "today" && !opened && (
         <>
           <div className="patient-greeting">
-            <h1>{t(lang, "morning")}, Erik.</h1>
+            <h1>{t(lang, "morning")}, Mr. Lindqvist.</h1>
             <p>{t(lang, "step")}</p>
           </div>
           <div className="journey">
             <div
               className="journey-ring"
-              style={{ ["--pct" as string]: `${(p.day / 30) * 100}%` }}
+              style={{ ["--pct" as string]: `${(p.day / PROGRAMME_DAYS) * 100}%` }}
               aria-hidden="true"
             >
               <span>{p.day}</span>
@@ -189,8 +227,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             <div>
               <strong>
                 {lang === "sv"
-                  ? `Dag ${p.day} av din 30-dagars återhämtning`
-                  : `Day ${p.day} of your 30-day recovery journey`}
+                  ? `Dag ${p.day} av din ${PROGRAMME_DAYS}-dagars återhämtning`
+                  : `Day ${p.day} of your ${PROGRAMME_DAYS}-day recovery plan`}
               </strong>
               <p>
                 {plan
@@ -262,8 +300,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                   </div>
                   <p>{s.simple ? next.explanation.split(".")[0] : next.explanation}</p>
                   <div className="next-actions">
-                    <Button size="lg" onClick={() => actions.setActivity(next.id, "completed")}>
-                      <Check /> {lang === "sv" ? "Markera som klar" : "Mark as done"}
+                    <Button size="lg" onClick={() => open(next)}>
+                      <ChevronRight /> {startLabel(next)}
                     </Button>
                     <Button size="lg" variant="secondary" onClick={() => speak(next.explanation)}>
                       <Volume2 /> {lang === "sv" ? "Lyssna" : "Listen"}
@@ -271,7 +309,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                     <Button
                       size="lg"
                       variant="ghost"
-                      onClick={() => actions.setActivity(next.id, "help")}
+                      onClick={() => actions.respond(next.id, "help", "I need help")}
                     >
                       {t(lang, "help")}
                     </Button>
@@ -335,18 +373,17 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                               </p>
                             )}
                           </div>
-                          <select
-                            aria-label={`Status: ${a.title}`}
-                            value={a.state}
-                            onChange={(e) =>
-                              actions.setActivity(a.id, e.target.value as ActivityState)
-                            }
-                          >
-                            <option value="pending">{t(lang, "pending")}</option>
-                            <option value="completed">{t(lang, "done")}</option>
-                            <option value="missed">{t(lang, "missed")}</option>
-                            <option value="help">{t(lang, "help")}</option>
-                          </select>
+                          {a.state === "pending" ? (
+                            <Button size="sm" variant="secondary" onClick={() => open(a)}>
+                              {startLabel(a)}
+                            </Button>
+                          ) : (
+                            <button className={`state-chip ${a.state}`} onClick={() => open(a)}>
+                              {a.record?.kind === "weight" || a.record?.kind === "bp"
+                                ? a.record.value
+                                : t(lang, a.state === "partial" ? "partial" : a.state)}
+                            </button>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -392,11 +429,11 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             >
               <ChevronLeft />
             </Button>
-            <h3>{lang === "sv" ? "Din 30-dagarsresa" : "Your 30-day journey"}</h3>
+            <h3>{lang === "sv" ? `Din ${PROGRAMME_DAYS}-dagarsplan` : `Your ${PROGRAMME_DAYS}-day plan`}</h3>
             <Button
               size="icon"
               variant="outline"
-              onClick={() => setDay(Math.min(30, day + 7))}
+              onClick={() => setDay(Math.min(PROGRAMME_DAYS, day + 7))}
               aria-label="Next week"
             >
               <ChevronRight />
@@ -404,7 +441,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
           </div>
           <div className="day-strip">
             {Array.from(
-              { length: Math.min(7, 30 - Math.floor((day - 1) / 7) * 7) },
+              { length: Math.min(7, PROGRAMME_DAYS - Math.floor((day - 1) / 7) * 7) },
               (_, i) => Math.floor((day - 1) / 7) * 7 + i + 1,
             ).map((d) => (
               <Button
@@ -460,6 +497,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             }}
           >
             <div className="form-grid">
+              {!plan?.activities.some((x) => kindOf(x) === "weight") && (
               <div className="field">
                 <label htmlFor="weight">{t(lang, "weight")}</label>
                 <input
@@ -473,6 +511,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                   onChange={(e) => setWeight(e.target.value)}
                 />
               </div>
+              )}
               {plan?.activities.some((a) => a.title.includes("blood pressure")) && (
                 <div className="field">
                   <label htmlFor="bp">{lang === "sv" ? "Blodtryck" : "Blood pressure"}</label>
@@ -628,8 +667,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             </strong>
             <p>
               {lang === "sv"
-                ? "God morgon, Erik. Har du registrerat din vikt idag?"
-                : "Good morning, Erik. Have you recorded your weight today?"}
+                ? "God morgon, herr Lindqvist. Vad väger du idag? Svara med din vikt i kg."
+                : "Good morning, Mr. Lindqvist. What's your weight today? Reply with your weight in kg."}
             </p>
           </div>
           {chat.map((m, i) => (
@@ -641,7 +680,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             <input
               aria-label="Simulated message response"
               className="flex-1"
-              placeholder="82.2 or Yes, I have"
+              placeholder="82.4"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
             />
@@ -650,16 +689,20 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
               aria-label="Send simulated response"
               onClick={() => {
                 if (!chatInput.trim()) return;
-                const value = Number(chatInput);
-                const reply =
-                  Number.isFinite(value) && value > 0
-                    ? "Thank you. Your measurement was shared with your care team."
-                    : "Thank you. Please enter your measurement in kg.";
-                setChat([...chat, chatInput, reply]);
-                if (Number.isFinite(value) && value > 0) {
-                  if (plan) actions.checkIn("Simulated channel: recorded weight", value);
-                  else toast.info("An approved plan is required before recording measurements.");
+                const value = parseMeasurement(chatInput);
+                const weightAct = plan?.activities.find((x) => kindOf(x) === "weight");
+                let reply = "Please reply with your weight in kg, for example 82.4.";
+                if (value !== null && !plan)
+                  reply = "An approved plan is required before recording measurements.";
+                else if (value !== null && weightAct) {
+                  const res = actions.recordWeight(weightAct.id, value);
+                  reply = !res
+                    ? `${value} kg doesn't look right. Please check the number and send it again.`
+                    : res.hits.length
+                      ? res.hits.map((h) => h.instruction).join(" ")
+                      : `Weight recorded: ${value} kg. Thank you — your care team can see it.`;
                 }
+                setChat([...chat, chatInput, reply]);
                 if (s.channel === "voice") speak(reply);
                 setChatInput("");
               }}

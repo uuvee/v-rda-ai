@@ -30,7 +30,7 @@ export function Wordmark() {
           vårda <em>AI</em>
         </span>
       </div>
-      <div className="brand-subtitle">Care doesn't end at discharge.</div>
+      <div className="brand-subtitle">Every patient goes home guided, every clinician stays one step ahead.</div>
     </div>
   );
 }

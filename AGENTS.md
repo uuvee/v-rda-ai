@@ -41,3 +41,5 @@ use the editor.
 - Live Demo (components/vaarda/demo.tsx) owns its own layout and derives its event feed only from recorded shared state, never from timers or invented events.
 - Patient engagement (progress, journey, streaks, achievements) lives in src/lib/engagement.ts as pure functions of shared state, rewards participation only, never resets on missed days, and is switchable off via State.gamification; keeps encouragement from implying clinical improvement.
 - Adaptive suggestions only change comfort settings (language style, text size, voice, reminder); engagement data shown to clinicians and in the brief is labelled participation-only and never feeds risk or priority.
+- Patient activities open one screen each (components/vaarda/activity.tsx): the input or response saves straight to the shared store via recordWeight / recordBloodPressure / respond / unableToMeasure, which complete the activity only on a real save; corrections keep history; no confirmation screens.
+- Programme length comes from PROGRAMME_DAYS in src/lib/vaarda.ts so patient, clinician and demo stay in step.

@@ -113,7 +113,7 @@ export function VaardaApp({
     return () => clearTimeout(timer);
   }, [s, session, ready, save]);
   const demoSteps = [
-    "Generate Erik's recovery plan",
+    "Generate Mr. Lindqvist's recovery plan",
     "Review and approve the draft",
     "Complete a recovery activity",
     "Submit the demo symptom check-in",
@@ -137,7 +137,7 @@ export function VaardaApp({
     actions.reset();
     setStep(0);
     setStarted(true);
-    toast.info("Synthetic demonstration reset. Start with Erik's discharge note.");
+    toast.info("Synthetic demonstration reset. Start with Mr. Lindqvist's discharge note.");
   };
   return (
     <div className={s.contrast ? "high-contrast" : ""}>

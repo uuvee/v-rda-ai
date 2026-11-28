@@ -14,10 +14,10 @@ import {
 
 describe("vårda AI safety and care rules", () => {
   beforeEach(() => actions.reset());
-  it("uses exactly five synthetic patients with Erik aged 72 on day 4", () => {
+  it("uses exactly five synthetic patients with Mr. Lindqvist aged 74 on day 3", () => {
     const s = initialState();
     expect(s.patients).toHaveLength(5);
-    expect(s.patients.find((p) => p.id === "erik")).toMatchObject({ age: 72, day: 4 });
+    expect(s.patients.find((p) => p.id === "erik")).toMatchObject({ name: "Nils Lindqvist", age: 74, day: 3 });
     expect(s.patients.find((p) => p.id === "ahmed")?.status).toBe("red");
     expect(s.patients.find((p) => p.id === "maria")?.status).toBe("grey");
   });
@@ -97,7 +97,7 @@ describe("vårda AI safety and care rules", () => {
     const s = initialState();
     const bundle = fhirBundle(s);
     expect(bundle.resourceType).toBe("Bundle");
-    expect(JSON.stringify(bundle)).toContain("82.4");
+    expect(JSON.stringify(bundle)).toContain("82.7");
   });
   it("reset removes reported symptoms, generated plans and saved briefs", () => {
     actions.generate();

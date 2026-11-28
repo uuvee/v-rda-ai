@@ -17,21 +17,21 @@ import {
   Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { actions, useVaarda, type State } from "@/lib/vaarda";
+import { actions, useVaarda, PROGRAMME_DAYS, type State } from "@/lib/vaarda";
 import { Planning, Interoperability, PatientProfile } from "./clinician";
 import { StatusBadge, Wordmark, WeightChart } from "./common";
 import { PatientPortal } from "./patient";
 import { toast } from "sonner";
 
 const steps = [
-  "Generate Erik's recovery plan",
+  "Generate Mr. Lindqvist's recovery plan",
   "Review and approve the draft",
-  "Complete a recovery activity",
+  "Record today's weight",
   "Submit the demo symptom check-in",
   "Review the clinical escalation",
   "Generate a follow-up brief",
   "Explore the FHIR JSON export",
-  "Care doesn't end at discharge.",
+  "Every patient goes home guided.",
 ];
 const phases = ["Discharge", "AI Plan", "Approval", "Recovery", "Check-in", "Clinical Insight"];
 
@@ -61,7 +61,12 @@ function events(s: State): Ev[] {
     plan.activities
       .filter((a) => a.state === "completed")
       .forEach((a) =>
-        out.push({ key: `act-${a.id}`, label: "Activity completed", detail: a.title, Icon: Check }),
+        out.push({
+          key: `act-${a.id}`,
+          label: a.record?.kind === "weight" ? "Weight recorded" : "Activity completed",
+          detail: a.record?.kind === "weight" ? `${a.record.value} · ${a.title}` : a.title,
+          Icon: Check,
+        }),
       );
   }
   [...s.checkIns].reverse().forEach((c) => {
@@ -122,7 +127,7 @@ export function DemoMode() {
     actions.reset();
     setStep(0);
     setStarted(true);
-    toast.info("Synthetic demonstration reset. Start with Erik's discharge note.");
+    toast.info("Synthetic demonstration reset. Start with Mr. Lindqvist's discharge note.");
   };
   const next = () => {
     if (step === 0 && !plan) {
@@ -142,7 +147,7 @@ export function DemoMode() {
       return;
     }
     if (step === 5 && !s.brief) {
-      toast.info("Generate Erik's follow-up brief first.");
+      toast.info("Generate Mr. Lindqvist's follow-up brief first.");
       return;
     }
     setStep(Math.min(7, step + 1));
@@ -161,7 +166,7 @@ export function DemoMode() {
         <Wordmark />
         <h2>A connected recovery journey, in 90 seconds.</h2>
         <p>
-          Erik's discharge note becomes a clinician-approved plan, his check-ins become clinical
+          Mr. Lindqvist's discharge note becomes a clinician-approved plan, his check-ins become clinical
           insight — and every step stays under human control.
         </p>
         <Button size="lg" onClick={start}>
@@ -173,7 +178,7 @@ export function DemoMode() {
     focus = (
       <div className="demo-intro">
         <Wordmark />
-        <h2>Care doesn't end at discharge.</h2>
+        <h2>Every patient goes home guided, every clinician stays one step ahead.</h2>
         <p>
           We turn clinical instructions into daily actions, patient responses into clinical
           insights, and fragmented follow-up into continuous care.
@@ -195,11 +200,11 @@ export function DemoMode() {
     focus = (
       <div className="focus-stack">
         <div className="focus-head">
-          <div className={`patient-avatar ${erik.status}`}>EA</div>
+          <div className={`patient-avatar ${erik.status}`}>NL</div>
           <div className="min-w-0">
             <h2>{erik.name}</h2>
             <p>
-              {erik.age} years · Day {erik.day} of 30 · {erik.clinician} · Last check-in{" "}
+              {erik.age} years · Day {erik.day} of {PROGRAMME_DAYS} · {erik.clinician} · Last check-in{" "}
               {erik.lastCheckIn}
             </p>
           </div>
@@ -215,12 +220,12 @@ export function DemoMode() {
                   <li key={a.id} className={a.state}>
                     {a.state === "completed" ? <Check /> : <Activity />}
                     <span>{a.title}</span>
-                    <small>{a.state}</small>
+                    <small>{a.record ? `${a.record.value} · ` : ""}{a.state}</small>
                   </li>
                 ))}
             </ul>
             <p className="hint">
-              Complete an activity in Erik's phone — it appears here instantly.
+              Record a weight or complete an activity on Mr. Lindqvist's phone — it appears here instantly.
             </p>
           </div>
         )}
@@ -263,7 +268,7 @@ export function DemoMode() {
             ) : (
               <div className="focus-card">
                 <p className="hint">
-                  Submit the demo check-in from Erik's phone to see it flow into clinical review.
+                  Submit the demo check-in from Mr. Lindqvist's phone to see it flow into clinical review.
                 </p>
               </div>
             )}
@@ -286,7 +291,7 @@ export function DemoMode() {
                     <Sparkles /> {s.brief ? "Regenerate brief" : "Generate follow-up brief"}
                   </Button>
                   <Button size="sm" variant="outline" onClick={() => setProfile(true)}>
-                    <HeartPulse /> Open Erik's follow-up brief
+                    <HeartPulse /> Open Mr. Lindqvist's follow-up brief
                   </Button>
                 </div>
               </div>

@@ -13,3 +13,7 @@
 - [ ] Discharge planning two-column workspace with collapsible groups and sticky approval bar.
 - [ ] Conversational multi-step check-in, progress page, settings panel polish.
 - [ ] Interoperability exchange diagram and governance assurance layout.
+
+## Final branding & patient UX (pitch deck)
+- [x] Petroleum/turquoise palette, pitch tagline, Mr. Lindqvist 14-day scenario.
+- [x] One-screen weight, blood pressure, medication and walk recording with auto-completion, corrections and unable-to-measure reasons.

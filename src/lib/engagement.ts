@@ -10,9 +10,8 @@ export const MILESTONES = [
   { day: 1, title: "Your recovery journey begins" },
   { day: 3, title: "Building your routine" },
   { day: 7, title: "Your first week" },
-  { day: 14, title: "Two weeks of connected care" },
-  { day: 21, title: "Continuing your journey" },
-  { day: 30, title: "Recovery journey milestone" },
+  { day: 10, title: "Keeping the routine going" },
+  { day: 14, title: "Your 14-day plan completed" },
 ] as const;
 
 export type MilestoneState = "completed" | "current" | "upcoming";
@@ -78,7 +77,7 @@ export function achievements(s: State, patientId = "erik"): Achievement[] {
     { id: "charge", title: "Taking Charge", description: "First measurement recorded", earned: s.checkIns.some((c) => c.weight !== undefined || !!c.bp) },
     { id: "support", title: "Asking for Support", description: "Used the help option", earned: acts.some((a) => a.state === "help") },
     { id: "week", title: "First Week", description: "Reached the seven-day milestone", earned: day >= 7 },
-    { id: "journey", title: "Journey Milestone", description: "Reached the end of the initial follow-up period", earned: day >= 30 },
+    { id: "journey", title: "Journey Milestone", description: "Reached the end of the initial follow-up period", earned: day >= 14 },
   ];
 }
 
