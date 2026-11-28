@@ -10,33 +10,180 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as AppointmentsRouteImport } from './routes/appointments'
+import { Route as CarePlansRouteImport } from './routes/care-plans'
+import { Route as DemoRouteImport } from './routes/demo'
+import { Route as DischargePlanningRouteImport } from './routes/discharge-planning'
+import { Route as FollowUpRouteImport } from './routes/follow-up'
+import { Route as GovernanceRouteImport } from './routes/governance'
+import { Route as ImpactRouteImport } from './routes/impact'
+import { Route as InteroperabilityRouteImport } from './routes/interoperability'
+import { Route as PatientRouteImport } from './routes/patient'
+import { Route as PatientsRouteImport } from './routes/patients'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AlertsRoute = AlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppointmentsRoute = AppointmentsRouteImport.update({
+  id: '/appointments',
+  path: '/appointments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarePlansRoute = CarePlansRouteImport.update({
+  id: '/care-plans',
+  path: '/care-plans',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DischargePlanningRoute = DischargePlanningRouteImport.update({
+  id: '/discharge-planning',
+  path: '/discharge-planning',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FollowUpRoute = FollowUpRouteImport.update({
+  id: '/follow-up',
+  path: '/follow-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GovernanceRoute = GovernanceRouteImport.update({
+  id: '/governance',
+  path: '/governance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImpactRoute = ImpactRouteImport.update({
+  id: '/impact',
+  path: '/impact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InteroperabilityRoute = InteroperabilityRouteImport.update({
+  id: '/interoperability',
+  path: '/interoperability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientRoute = PatientRouteImport.update({
+  id: '/patient',
+  path: '/patient',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatientsRoute = PatientsRouteImport.update({
+  id: '/patients',
+  path: '/patients',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
+  '/appointments': typeof AppointmentsRoute
+  '/care-plans': typeof CarePlansRoute
+  '/demo': typeof DemoRoute
+  '/discharge-planning': typeof DischargePlanningRoute
+  '/follow-up': typeof FollowUpRoute
+  '/governance': typeof GovernanceRoute
+  '/impact': typeof ImpactRoute
+  '/interoperability': typeof InteroperabilityRoute
+  '/patient': typeof PatientRoute
+  '/patients': typeof PatientsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
+  '/appointments': typeof AppointmentsRoute
+  '/care-plans': typeof CarePlansRoute
+  '/demo': typeof DemoRoute
+  '/discharge-planning': typeof DischargePlanningRoute
+  '/follow-up': typeof FollowUpRoute
+  '/governance': typeof GovernanceRoute
+  '/impact': typeof ImpactRoute
+  '/interoperability': typeof InteroperabilityRoute
+  '/patient': typeof PatientRoute
+  '/patients': typeof PatientsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/alerts': typeof AlertsRoute
+  '/appointments': typeof AppointmentsRoute
+  '/care-plans': typeof CarePlansRoute
+  '/demo': typeof DemoRoute
+  '/discharge-planning': typeof DischargePlanningRoute
+  '/follow-up': typeof FollowUpRoute
+  '/governance': typeof GovernanceRoute
+  '/impact': typeof ImpactRoute
+  '/interoperability': typeof InteroperabilityRoute
+  '/patient': typeof PatientRoute
+  '/patients': typeof PatientsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/alerts'
+    | '/appointments'
+    | '/care-plans'
+    | '/demo'
+    | '/discharge-planning'
+    | '/follow-up'
+    | '/governance'
+    | '/impact'
+    | '/interoperability'
+    | '/patient'
+    | '/patients'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/alerts'
+    | '/appointments'
+    | '/care-plans'
+    | '/demo'
+    | '/discharge-planning'
+    | '/follow-up'
+    | '/governance'
+    | '/impact'
+    | '/interoperability'
+    | '/patient'
+    | '/patients'
+  id:
+    | '__root__'
+    | '/'
+    | '/alerts'
+    | '/appointments'
+    | '/care-plans'
+    | '/demo'
+    | '/discharge-planning'
+    | '/follow-up'
+    | '/governance'
+    | '/impact'
+    | '/interoperability'
+    | '/patient'
+    | '/patients'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AlertsRoute: typeof AlertsRoute
+  AppointmentsRoute: typeof AppointmentsRoute
+  CarePlansRoute: typeof CarePlansRoute
+  DemoRoute: typeof DemoRoute
+  DischargePlanningRoute: typeof DischargePlanningRoute
+  FollowUpRoute: typeof FollowUpRoute
+  GovernanceRoute: typeof GovernanceRoute
+  ImpactRoute: typeof ImpactRoute
+  InteroperabilityRoute: typeof InteroperabilityRoute
+  PatientRoute: typeof PatientRoute
+  PatientsRoute: typeof PatientsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +195,99 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/alerts': {
+      id: '/alerts'
+      path: '/alerts'
+      fullPath: '/alerts'
+      preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appointments': {
+      id: '/appointments'
+      path: '/appointments'
+      fullPath: '/appointments'
+      preLoaderRoute: typeof AppointmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/care-plans': {
+      id: '/care-plans'
+      path: '/care-plans'
+      fullPath: '/care-plans'
+      preLoaderRoute: typeof CarePlansRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/discharge-planning': {
+      id: '/discharge-planning'
+      path: '/discharge-planning'
+      fullPath: '/discharge-planning'
+      preLoaderRoute: typeof DischargePlanningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/follow-up': {
+      id: '/follow-up'
+      path: '/follow-up'
+      fullPath: '/follow-up'
+      preLoaderRoute: typeof FollowUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/governance': {
+      id: '/governance'
+      path: '/governance'
+      fullPath: '/governance'
+      preLoaderRoute: typeof GovernanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impact': {
+      id: '/impact'
+      path: '/impact'
+      fullPath: '/impact'
+      preLoaderRoute: typeof ImpactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/interoperability': {
+      id: '/interoperability'
+      path: '/interoperability'
+      fullPath: '/interoperability'
+      preLoaderRoute: typeof InteroperabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patient': {
+      id: '/patient'
+      path: '/patient'
+      fullPath: '/patient'
+      preLoaderRoute: typeof PatientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patients': {
+      id: '/patients'
+      path: '/patients'
+      fullPath: '/patients'
+      preLoaderRoute: typeof PatientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AlertsRoute: AlertsRoute,
+  AppointmentsRoute: AppointmentsRoute,
+  CarePlansRoute: CarePlansRoute,
+  DemoRoute: DemoRoute,
+  DischargePlanningRoute: DischargePlanningRoute,
+  FollowUpRoute: FollowUpRoute,
+  GovernanceRoute: GovernanceRoute,
+  ImpactRoute: ImpactRoute,
+  InteroperabilityRoute: InteroperabilityRoute,
+  PatientRoute: PatientRoute,
+  PatientsRoute: PatientsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

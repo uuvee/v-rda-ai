@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,12 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Application rules
+
+- Keep the patient and clinician interfaces on one browser-safe shared store, with deterministic safety rules separated from simulated extraction, so demo actions stay connected.
+- Persist synthetic sessions through server functions using hashed private session capabilities and a service-only table; these are isolated demonstrations, not clinical accounts or clinician authorization.
+- Keep every named clinician workspace on its own TanStack content route with unique metadata, so navigation, SSR and page previews stay consistent.
+- Keep AI explicitly simulated until a validated server-side model integration is added; unfamiliar source notes require review and must not inherit seed clinical thresholds.

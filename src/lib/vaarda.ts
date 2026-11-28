@@ -1,0 +1,916 @@
+import { useSyncExternalStore } from "react";
+
+export type Status = "green" | "amber" | "red" | "grey";
+export type ActivityState = "pending" | "completed" | "missed" | "help";
+export type Lang = "en" | "sv" | "ar" | "ur";
+
+export interface Activity {
+  id: string;
+  title: string;
+  category: string;
+  day: number;
+  time: string;
+  frequency: string;
+  explanation: string;
+  source: string;
+  monitoring: string;
+  escalation: string;
+  flag?: "missing" | "ambiguous" | "confirm";
+  state: ActivityState;
+}
+export interface Rule {
+  id: string;
+  signal: string;
+  level: Exclude<Status, "green" | "grey">;
+  criterion: string;
+  instruction: string;
+}
+export interface CheckIn {
+  id: string;
+  at: string;
+  text: string;
+  signals: string[];
+  weight?: number;
+  bp?: string;
+  structured?: Record<string, string>;
+  status: Status;
+}
+export interface Alert {
+  id: string;
+  patientId: string;
+  level: "amber" | "red" | "grey";
+  at: string;
+  trigger: string;
+  quote: string;
+  rule: string;
+  acknowledged: boolean;
+  resolved: boolean;
+  action: string;
+}
+export interface Appointment {
+  id: string;
+  patientId: string;
+  type: string;
+  when: string;
+  status: "required" | "booked" | "completed";
+}
+export interface Patient {
+  id: string;
+  name: string;
+  age: number;
+  day: number;
+  discharged: string;
+  lang: Lang;
+  clinician: string;
+  status: Status;
+  lastCheckIn: string;
+  weights: number[];
+  completion: number;
+  history: string;
+}
+export interface Plan {
+  patientId: string;
+  version: number;
+  status: "draft" | "approved";
+  approvedBy?: string;
+  approvedAt?: string;
+  activities: Activity[];
+  rules: Rule[];
+  changes: string[];
+}
+export interface State {
+  patients: Patient[];
+  plans: Record<string, Plan>;
+  checkIns: CheckIn[];
+  alerts: Alert[];
+  appointments: Appointment[];
+  note: string;
+  brief?: string;
+  briefApproved: boolean;
+  sync: string[];
+  lang: Lang;
+  largeText: boolean;
+  contrast: boolean;
+  simple: boolean;
+  channel: "app" | "sms" | "voice";
+}
+
+export const ERIK_NOTE = `SYNTHETIC AND ILLUSTRATIVE NOTE — NOT REAL PATIENT DATA.
+Erik Andersson, 72, discharged after admission for heart failure decompensation. He was reviewed by Dr Sara Holm on the ward.
+Continue furosemide 40 mg each morning at 08:00 and bisoprolol 2.5 mg each morning. Erik should weigh himself every morning after voiding and before breakfast. Please check blood pressure daily at 10:00 using the home monitor.
+He may walk at a comfortable pace for 10 minutes daily around midday and should stop if unusually breathless. Blood tests for kidney function and potassium are needed within one week; booking not yet confirmed. HF nurse telephone follow-up on day 3. Cardiology clinic follow-up in about two weeks.
+Escalation agreed by Dr Holm: weight gain of 2 kg over 3 days requires nurse review the same day. New breathlessness when lying flat or needing extra pillows requires nurse review the same day. Breathlessness at rest, chest pain or fainting: call 112 immediately.
+Care team: HF nurse line 08:00-16:00. Outside these hours contact 1177 or 112 if urgent. Pharmacy to confirm whether evening dose of spironolactone continues.`;
+
+export const DEMO_MESSAGE =
+  "I needed two extra pillows last night because breathing felt more difficult when I was lying down.";
+
+const seedPatients: Patient[] = [
+  {
+    id: "erik",
+    name: "Erik Andersson",
+    age: 72,
+    day: 4,
+    discharged: "2026-11-24",
+    lang: "sv",
+    clinician: "Dr Sara Holm",
+    status: "green",
+    lastCheckIn: "Today 08:12",
+    weights: [82.4, 82.1, 82.3, 82.2],
+    completion: 72,
+    history: "Synthetic: HFrEF, hypertension, recent admission.",
+  },
+  {
+    id: "ingrid",
+    name: "Ingrid Lindberg",
+    age: 78,
+    day: 8,
+    discharged: "2026-11-20",
+    lang: "sv",
+    clinician: "Nurse Karin Ek",
+    status: "green",
+    lastCheckIn: "Today 07:45",
+    weights: [68.1, 68.0, 67.9, 68.0],
+    completion: 88,
+    history: "Synthetic: HFpEF, atrial fibrillation.",
+  },
+  {
+    id: "ahmed",
+    name: "Ahmed Hassan",
+    age: 65,
+    day: 6,
+    discharged: "2026-11-22",
+    lang: "ar",
+    clinician: "Dr Sara Holm",
+    status: "red",
+    lastCheckIn: "Today 06:30",
+    weights: [91.0, 91.8, 92.6, 93.2],
+    completion: 64,
+    history: "Synthetic: HFrEF, type 2 diabetes.",
+  },
+  {
+    id: "maria",
+    name: "Maria Nilsson",
+    age: 69,
+    day: 12,
+    discharged: "2026-11-16",
+    lang: "sv",
+    clinician: "Nurse Karin Ek",
+    status: "grey",
+    lastCheckIn: "2 days ago",
+    weights: [74.5, 74.4, 74.6],
+    completion: 41,
+    history: "Synthetic: HFmrEF, COPD.",
+  },
+  {
+    id: "lars",
+    name: "Lars Johansson",
+    age: 74,
+    day: 2,
+    discharged: "2026-11-26",
+    lang: "en",
+    clinician: "Dr Omar Said",
+    status: "amber",
+    lastCheckIn: "Yesterday 18:20",
+    weights: [88.0, 88.9],
+    completion: 55,
+    history: "Synthetic: new HF diagnosis.",
+  },
+];
+
+export function initialState(): State {
+  return {
+    patients: seedPatients,
+    plans: {},
+    checkIns: [],
+    appointments: [
+      {
+        id: "a1",
+        patientId: "erik",
+        type: "Laboratory: kidney function and potassium",
+        when: "Not yet booked",
+        status: "required",
+      },
+      {
+        id: "a2",
+        patientId: "erik",
+        type: "HF nurse telephone call",
+        when: "Day 3",
+        status: "completed",
+      },
+      {
+        id: "a3",
+        patientId: "erik",
+        type: "Cardiology clinic follow-up",
+        when: "Day 14 — date to confirm",
+        status: "required",
+      },
+    ],
+    alerts: [
+      {
+        id: "s1",
+        patientId: "ahmed",
+        level: "red",
+        at: "06:30",
+        trigger: "Reported breathlessness at rest",
+        quote: "صعوبة في التنفس وأنا جالس (synthetic)",
+        rule: "Breathlessness at rest: call 112",
+        acknowledged: false,
+        resolved: false,
+        action: "",
+      },
+      {
+        id: "s2",
+        patientId: "maria",
+        level: "grey",
+        at: "Yesterday",
+        trigger: "Two missed check-ins",
+        quote: "No response",
+        rule: "Missing information is not evidence of safety",
+        acknowledged: false,
+        resolved: false,
+        action: "",
+      },
+      {
+        id: "s3",
+        patientId: "lars",
+        level: "amber",
+        at: "Yesterday",
+        trigger: "Reported medication confusion",
+        quote: "I'm unsure which pill is morning.",
+        rule: "Medication confusion: clinician review",
+        acknowledged: false,
+        resolved: false,
+        action: "",
+      },
+    ],
+    note: ERIK_NOTE,
+    briefApproved: false,
+    sync: [],
+    lang: "en",
+    largeText: false,
+    contrast: false,
+    simple: false,
+    channel: "app",
+  };
+}
+
+/** Simulated AI parser: extracts only instructions present in the source; never invents thresholds. */
+export function parseDischarge(note: string, patientId = "erik"): Plan {
+  const n = note.toLowerCase();
+  const acts: Activity[] = [];
+  const rules: Rule[] = [];
+  const add = (a: Omit<Activity, "id" | "state">) =>
+    acts.push({ ...a, id: `act-${acts.length + 1}`, state: "pending" });
+  const sent = (k: string) =>
+    note.split(/(?<=[.!?])\s+/).find((s) => s.toLowerCase().includes(k)) ?? "";
+  if (n.includes("weigh"))
+    add({
+      title: "Record your morning weight",
+      category: "Monitoring",
+      day: 1,
+      time: "Morning",
+      frequency: "Daily",
+      explanation: "Weigh yourself after the toilet and before breakfast, the same way each day.",
+      source: sent("weigh"),
+      monitoring: "Weight (kg)",
+      escalation: n.includes("2 kg")
+        ? "Weight gain of 2 kg over 3 days — nurse review same day"
+        : "Not specified",
+    });
+  if (n.includes("furosemide") || n.includes("bisoprolol"))
+    add({
+      title: "Take your prescribed morning medication",
+      category: "Medication",
+      day: 1,
+      time: "08:00",
+      frequency: "Daily",
+      explanation:
+        "Take the morning medicines exactly as written on your discharge list. This is self-reported.",
+      source: sent("furosemide") || sent("bisoprolol"),
+      monitoring: "Patient-reported",
+      escalation: "Missed medication: clinician review",
+    });
+  if (n.includes("blood pressure"))
+    add({
+      title: "Record your blood pressure",
+      category: "Monitoring",
+      day: 1,
+      time: "10:00",
+      frequency: "Daily",
+      explanation: "Check blood pressure daily at 10:00 using the home monitor.",
+      source: sent("blood pressure"),
+      monitoring: "Blood pressure",
+      escalation: "No threshold in source",
+      flag: "missing",
+    });
+  if (n.includes("walk"))
+    add({
+      title: "Approved walk",
+      category: "Activity",
+      day: 1,
+      time: "12:00",
+      frequency: "Daily",
+      explanation: "Walk at a comfortable pace for 10 minutes. Stop if unusually breathless.",
+      source: sent("walk"),
+      monitoring: "Completion",
+      escalation: "Stop if unusually breathless",
+      flag: "ambiguous",
+    });
+  if (n.includes("blood test"))
+    add({
+      title: "Blood test: kidney function and potassium",
+      category: "Laboratory",
+      day: 7,
+      time: "To book",
+      frequency: "Once within 1 week",
+      explanation: "Book a blood test this week.",
+      source: sent("blood test"),
+      monitoring: "Appointment",
+      escalation: "Missed laboratory appointment: review",
+      flag: "confirm",
+    });
+  if (n.includes("nurse telephone"))
+    add({
+      title: "HF nurse telephone call",
+      category: "Follow-up",
+      day: 3,
+      time: "Scheduled",
+      frequency: "Once",
+      explanation: "A nurse will phone you to check how you are recovering.",
+      source: sent("nurse telephone"),
+      monitoring: "Call completion",
+      escalation: "Not specified",
+    });
+  if (n.includes("escalation") || n.includes("symptom"))
+    add({
+      title: "Daily symptom check-in",
+      category: "Check-in",
+      day: 1,
+      time: "18:00",
+      frequency: "Daily",
+      explanation: "Tell your care team how breathing, swelling, energy and dizziness feel today.",
+      source: sent("escalation"),
+      monitoring: "Symptoms",
+      escalation: "Approved rules below",
+      flag: "confirm",
+    });
+  if (n.includes("spironolactone"))
+    add({
+      title: "Confirm spironolactone instruction",
+      category: "Medication",
+      day: 1,
+      time: "Unclear",
+      frequency: "Unclear",
+      explanation: "Clinician confirmation required before showing to patient.",
+      source: sent("spironolactone"),
+      monitoring: "—",
+      escalation: "—",
+      flag: "confirm",
+    });
+  if (n.includes("2 kg"))
+    rules.push({
+      id: "r-weight",
+      signal: "weight_gain",
+      level: "amber",
+      criterion: "Weight gain of 2 kg over 3 days",
+      instruction: "Please contact the HF nurse line today. If you feel very unwell, call 112.",
+    });
+  if (n.includes("lying flat") || n.includes("extra pillows"))
+    rules.push({
+      id: "r-orth",
+      signal: "breathing_lying_down",
+      level: "amber",
+      criterion: "New breathlessness when lying flat or needing extra pillows",
+      instruction:
+        "Please contact the HF nurse line today (08:00–16:00). Outside these hours call 1177. If breathless at rest, chest pain or fainting, call 112 now.",
+    });
+  if (n.includes("112"))
+    rules.push({
+      id: "r-urgent",
+      signal: "urgent",
+      level: "red",
+      criterion: "Breathlessness at rest, chest pain or fainting",
+      instruction: "Call 112 now. Do not wait for a message from your care team.",
+    });
+  if (note !== ERIK_NOTE) {
+    for (const a of acts) {
+      a.explanation = a.source;
+      a.time = "Clinician to confirm";
+      a.frequency = "Clinician to confirm";
+      a.flag = "confirm";
+    }
+    rules.splice(0, rules.length);
+  }
+  return { patientId, version: 1, status: "draft", activities: acts, rules, changes: [] };
+}
+
+const SIGNALS: { key: string; label: string; re: RegExp }[] = [
+  {
+    key: "urgent",
+    label: "Reported breathlessness at rest, chest pain or fainting",
+    re: /chest pain|faint|svimm|bröstsmärta|breathless at rest|can't breathe/i,
+  },
+  {
+    key: "breathing_lying_down",
+    label: "Reported breathing difficulty when lying down / extra pillows",
+    re: /pillow|lying (flat|down)|kudd|ligger ner/i,
+  },
+  { key: "swelling", label: "Reported ankle swelling", re: /swell|ankle|svull/i },
+  { key: "dizziness", label: "Reported dizziness", re: /dizz|yr/i },
+  {
+    key: "medication_confusion",
+    label: "Reported medication confusion",
+    re: /confus|unsure|which pill|förvirr/i,
+  },
+];
+/** Simulated AI extraction — symptoms only, never diagnoses. */
+export function extractSignals(text: string) {
+  return SIGNALS.filter((s) => s.re.test(text)).map(({ key, label }) => ({ key, label }));
+}
+
+/** Deterministic rules engine: only clinician-approved rules can trigger. */
+export function evaluate(
+  signals: string[],
+  weights: number[],
+  rules: Rule[],
+): { status: Status; hits: Rule[] } {
+  const hits: Rule[] = rules.filter((r) => signals.includes(r.signal));
+  const recent = weights.slice(-4);
+  const weightRule = rules.find((r) => r.signal === "weight_gain");
+  if (
+    weightRule &&
+    recent.length >= 2 &&
+    (recent.at(-1) ?? 0) - Math.min(...recent.slice(0, -1)) >= 2
+  )
+    hits.push(weightRule);
+  const status: Status = hits.some((h) => h.level === "red")
+    ? "red"
+    : hits.length
+      ? "amber"
+      : "green";
+  return { status, hits };
+}
+
+export function buildBrief(s: State, id: string): string {
+  const p = s.patients.find((x) => x.id === id);
+  if (!p) return "";
+  const plan = s.plans[id];
+  const acts = plan?.activities ?? [];
+  const done = acts.filter((a) => a.state === "completed").map((a) => a.title);
+  const missed = acts
+    .filter((a) => a.state === "missed" || a.state === "help")
+    .map((a) => `${a.title} (${a.state})`);
+  const med = acts.find((a) => a.category === "Medication" && !a.flag);
+  const ci = id === "erik" ? s.checkIns : [];
+  const last = ci.at(-1);
+  const alerts = s.alerts.filter((a) => a.patientId === id && !a.resolved);
+  return [
+    `SIMULATED AI BRIEF — for clinician review. Synthetic data.`,
+    `Patient: ${p.name}, ${p.age}`,
+    `Recovery day: ${p.day} of 30`,
+    `Recovery progress: ${done.length} of ${acts.length} plan activities recorded completed today.`,
+    `Completed: ${done.join(", ") || "none recorded"}`,
+    `Missed / help requested: ${missed.join(", ") || "none recorded"}`,
+    `Medication (patient-reported, not verified): ${med ? med.state : "no approved medication activity"}`,
+    `Weights (patient-reported): ${p.weights.join(" → ")} kg — trend not interpreted.`,
+    `Blood pressure (patient-reported): ${
+      ci
+        .map((c) => c.bp)
+        .filter(Boolean)
+        .join(", ") || "not recorded"
+    }`,
+    `Reported concerns: ${last?.signals.join("; ") || "none in recorded check-ins"}`,
+    last
+      ? `Original patient statement: "${last.text}"`
+      : `Original patient statement: none recorded`,
+    `Review status: ${alerts.map((a) => `${a.level.toUpperCase()} — ${a.rule}`).join("; ") || "No approved rule triggered by available information"}`,
+    `Missing / uncertain: ${
+      acts
+        .filter((a) => a.flag)
+        .map((a) => a.title)
+        .join(", ") || "none flagged"
+    }`,
+    `Suggested clinician questions:`,
+    `- When did you first notice the breathing difficulty?`,
+    `- Has this changed since your hospital discharge?`,
+    `- Have you had any difficulty following your prescribed medication schedule?`,
+    `- Were there any barriers to completing your daily monitoring?`,
+    `Sources: care plan v${plan?.version ?? 0}, ${s.checkIns.length} check-ins, ${alerts.length} open alerts.`,
+  ].join("\n");
+}
+
+export function fhirBundle(s: State, id = "erik") {
+  const p = s.patients.find((x) => x.id === id);
+  if (!p) return { resourceType: "Bundle", type: "collection", entry: [] };
+  const plan = s.plans[id];
+  const entry = (resource: object) => ({ resource });
+  return {
+    resourceType: "Bundle",
+    type: "collection",
+    meta: { tag: [{ display: "Synthetic — simulated, not formally validated" }] },
+    entry: [
+      entry({
+        resourceType: "Patient",
+        id,
+        name: [{ text: p.name }],
+        communication: [{ language: { text: p.lang } }],
+      }),
+      ...(plan
+        ? [
+            entry({
+              resourceType: "CarePlan",
+              id: `cp-${id}`,
+              status: plan.status === "approved" ? "active" : "draft",
+              intent: "plan",
+              subject: { reference: `Patient/${id}` },
+            }),
+            ...plan.activities.map((a) =>
+              entry({
+                resourceType: "Task",
+                id: a.id,
+                status: a.state === "completed" ? "completed" : "requested",
+                description: a.title,
+                basedOn: [{ reference: `CarePlan/cp-${id}` }],
+              }),
+            ),
+            entry({
+              resourceType: "Provenance",
+              target: [{ reference: `CarePlan/cp-${id}` }],
+              recorded: plan.approvedAt ?? null,
+              agent: [{ who: { display: plan.approvedBy ?? "pending" } }],
+            }),
+          ]
+        : []),
+      entry({
+        resourceType: "MedicationRequest",
+        status: "active",
+        intent: "order",
+        subject: { reference: `Patient/${id}` },
+        note: [{ text: "Per discharge note — synthetic" }],
+      }),
+      ...p.weights.map((w, i) =>
+        entry({
+          resourceType: "Observation",
+          id: `wt-${i}`,
+          status: "preliminary",
+          code: { text: "Body weight (patient-reported)" },
+          valueQuantity: { value: w, unit: "kg" },
+        }),
+      ),
+      ...s.checkIns.map((c) =>
+        entry({
+          resourceType: "QuestionnaireResponse",
+          id: c.id,
+          status: "completed",
+          authored: c.at,
+          item: [{ text: "Free text", answer: [{ valueString: c.text }] }],
+        }),
+      ),
+      ...s.appointments
+        .filter((a) => a.patientId === id)
+        .map((a) =>
+          entry({
+            resourceType: "Appointment",
+            id: a.id,
+            status:
+              a.status === "completed"
+                ? "fulfilled"
+                : a.status === "booked"
+                  ? "booked"
+                  : "proposed",
+            description: a.type,
+          }),
+        ),
+      ...(s.brief
+        ? [
+            entry({
+              resourceType: "Communication",
+              status: "completed",
+              payload: [{ contentString: s.brief }],
+            }),
+          ]
+        : []),
+    ],
+  };
+}
+
+// ---------- shared store ----------
+const KEY = "vaarda-ai-state-v1";
+let state: State = initialState();
+const listeners = new Set<() => void>();
+let loaded = false;
+function load() {
+  if (loaded || typeof window === "undefined") return;
+  loaded = true;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) state = { ...initialState(), ...JSON.parse(raw) };
+  } catch {
+    /* ignore */
+  }
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY && e.newValue) {
+      state = JSON.parse(e.newValue);
+      listeners.forEach((l) => l());
+    }
+  });
+}
+export function setState(fn: (s: State) => State) {
+  state = fn(state);
+  if (typeof window !== "undefined") localStorage.setItem(KEY, JSON.stringify(state));
+  listeners.forEach((l) => l());
+}
+const serverSnap = initialState();
+export function useVaarda(): State {
+  return useSyncExternalStore(
+    (l) => {
+      load();
+      listeners.add(l);
+      l();
+      return () => listeners.delete(l);
+    },
+    () => state,
+    () => serverSnap,
+  );
+}
+const now = () => new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+export const actions = {
+  reset: () => setState(() => initialState()),
+  setNote: (note: string) => setState((s) => ({ ...s, note })),
+  generate: () =>
+    setState((s) => ({
+      ...s,
+      plans: {
+        ...s.plans,
+        erik: {
+          ...parseDischarge(s.note),
+          version: (s.plans["erik"]?.version ?? 0) + (s.plans["erik"] ? 1 : 0) || 1,
+        },
+      },
+    })),
+  editActivity: (id: string, explanation: string) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.status === "approved") return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: {
+            ...p,
+            activities: p.activities.map((a) => (a.id === id ? { ...a, explanation } : a)),
+            changes: [...p.changes, `Edited ${id}`],
+          },
+        },
+      };
+    }),
+  resolveFlag: (id: string) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.status === "approved") return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: {
+            ...p,
+            activities: p.activities.map((a) =>
+              a.id === id ? (({ flag, ...rest }) => rest)(a) : a,
+            ),
+            changes: [...p.changes, `Confirmed ${id}`],
+          },
+        },
+      };
+    }),
+  approve: (by = "Dr Sara Holm") =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.activities.some((a) => a.flag)) return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: { ...p, status: "approved", approvedBy: by, approvedAt: new Date().toISOString() },
+        },
+      };
+    }),
+  removeActivity: (id: string) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p) return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: {
+            ...p,
+            activities: p.activities.filter((a) => a.id !== id),
+            changes: [...p.changes, `Excluded ${id}`],
+          },
+        },
+      };
+    }),
+  editSchedule: (id: string, time: string) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.status === "approved") return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: {
+            ...p,
+            activities: p.activities.map((a) => (a.id === id ? { ...a, time } : a)),
+            changes: [...p.changes, `Schedule edited: ${id}`],
+          },
+        },
+      };
+    }),
+  editRule: (id: string, instruction: string) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.status === "approved") return s;
+      return {
+        ...s,
+        plans: {
+          ...s.plans,
+          erik: {
+            ...p,
+            rules: p.rules.map((r) => (r.id === id ? { ...r, instruction } : r)),
+            changes: [...p.changes, `Reviewed rule ${id}`],
+          },
+        },
+      };
+    }),
+  setActivity: (id: string, st: ActivityState) =>
+    setState((s) => {
+      const p = s.plans["erik"];
+      if (!p || p.status !== "approved") return s;
+      const acts = p.activities.map((a) => (a.id === id ? { ...a, state: st } : a));
+      const pct = Math.round(
+        (acts.filter((a) => a.state === "completed").length / acts.length) * 100,
+      );
+      return {
+        ...s,
+        plans: { ...s.plans, erik: { ...p, activities: acts } },
+        patients: s.patients.map((x) => (x.id === "erik" ? { ...x, completion: pct } : x)),
+      };
+    }),
+  checkIn: (
+    text: string,
+    weight?: number,
+    structured: Record<string, string> = {},
+    bp?: string,
+  ) => {
+    let result: ReturnType<typeof evaluate> = { status: "green", hits: [] };
+    setState((s) => {
+      const p = s.patients.find((x) => x.id === "erik");
+      if (!p) return s;
+      const weights = weight ? [...p.weights, weight] : p.weights;
+      const sig = extractSignals(
+        [
+          text,
+          ...Object.entries(structured)
+            .filter(([, v]) => v !== "none")
+            .map(([k, v]) => `${k}: ${v}`),
+        ].join("; "),
+      );
+      const rules = s.plans["erik"]?.status === "approved" ? s.plans["erik"].rules : [];
+      result = evaluate(
+        sig.map((x) => x.key),
+        weights,
+        rules,
+      );
+      if (!text.trim() && !weight) result.status = "grey";
+      if (sig.length && !result.hits.length) result.status = "grey";
+      const ci: CheckIn = {
+        id: `ci-${Date.now()}`,
+        at: new Date().toISOString(),
+        text,
+        signals: sig.map((x) => x.label),
+        ...(weight ? { weight } : {}),
+        ...(bp ? { bp } : {}),
+        structured,
+        status: result.status,
+      };
+      const alerts: Alert[] = result.hits.map((h) => ({
+        id: `al-${Date.now()}-${h.id}`,
+        patientId: "erik",
+        level: h.level,
+        at: now(),
+        trigger: sig.map((x) => x.label).join("; ") || "Weight change",
+        quote: text || "—",
+        rule: `${h.criterion} (approved by ${s.plans["erik"]?.approvedBy})`,
+        acknowledged: false,
+        resolved: false,
+        action: "",
+      }));
+      if (result.status === "grey" && sig.length)
+        alerts.push({
+          id: `al-${Date.now()}-uncertain`,
+          patientId: "erik",
+          level: "grey",
+          at: now(),
+          trigger: sig.map((x) => x.label).join("; "),
+          quote: text,
+          rule: "No matching approved criterion — uncertainty requires clinician review",
+          acknowledged: false,
+          resolved: false,
+          action: "",
+        });
+      const rank = { green: 0, grey: 1, amber: 2, red: 3 } as const;
+      return {
+        ...s,
+        checkIns: [...s.checkIns, ci],
+        alerts: [...alerts, ...s.alerts],
+        patients: s.patients.map((x) =>
+          x.id === "erik"
+            ? {
+                ...x,
+                weights,
+                lastCheckIn: `Today ${now()}`,
+                status:
+                  rank[result.status] > rank[x.status === "grey" ? "green" : x.status]
+                    ? result.status
+                    : x.status,
+              }
+            : x,
+        ),
+      };
+    });
+    return result;
+  },
+  ackAlert: (id: string, action: string, resolve: boolean) =>
+    setState((s) => ({
+      ...s,
+      alerts: s.alerts.map((a) =>
+        a.id === id ? { ...a, acknowledged: true, resolved: resolve, action } : a,
+      ),
+    })),
+  genBrief: () => setState((s) => ({ ...s, brief: buildBrief(s, "erik"), briefApproved: false })),
+  setBrief: (brief: string) => setState((s) => ({ ...s, brief })),
+  approveBrief: () => setState((s) => ({ ...s, briefApproved: true })),
+  book: (id: string, when: string) =>
+    setState((s) => ({
+      ...s,
+      appointments: s.appointments.map((a) => (a.id === id ? { ...a, when, status: "booked" } : a)),
+    })),
+  sync: () =>
+    setState((s) => ({
+      ...s,
+      sync: [`${now()} — simulated sync, ${fhirBundle(s).entry.length} resources`, ...s.sync],
+    })),
+  prefs: (p: Partial<Pick<State, "lang" | "largeText" | "contrast" | "simple" | "channel">>) =>
+    setState((s) => ({ ...s, ...p })),
+};
+
+export const T: Record<"en" | "sv", Record<string, string>> = {
+  en: {
+    morning: "Good morning",
+    step: "Let's take your recovery one step at a time.",
+    day: "Day",
+    of: "of",
+    today: "Today",
+    plan: "My Care Plan",
+    checkin: "Check-in",
+    messages: "Messages",
+    progress: "My Progress",
+    notYet:
+      "Your care team is preparing your plan. You will see it here once a clinician approves it.",
+    done: "Completed",
+    missed: "Missed",
+    help: "I need help",
+    pending: "Not yet",
+    why: "Why",
+    submit: "Send check-in",
+    feel: "How have you been feeling since your last check-in?",
+    emergency: "Emergency? Call 112",
+    disclaimer: "vårda AI supports your recovery but is not an emergency monitoring service.",
+    weight: "Weight (kg)",
+  },
+  sv: {
+    morning: "God morgon",
+    step: "Vi tar din återhämtning ett steg i taget.",
+    day: "Dag",
+    of: "av",
+    today: "Idag",
+    plan: "Min vårdplan",
+    checkin: "Avstämning",
+    messages: "Meddelanden",
+    progress: "Mina framsteg",
+    notYet: "Ditt vårdteam förbereder din plan. Den visas här när en kliniker har godkänt den.",
+    done: "Klar",
+    missed: "Missad",
+    help: "Jag behöver hjälp",
+    pending: "Inte än",
+    why: "Varför",
+    submit: "Skicka avstämning",
+    feel: "Hur har du mått sedan din senaste avstämning?",
+    emergency: "Nödsituation? Ring 112",
+    disclaimer: "vårda AI stöder din återhämtning men är inte en larmtjänst.",
+    weight: "Vikt (kg)",
+  },
+};
+export const t = (lang: Lang, k: string) => T[lang === "sv" ? "sv" : "en"][k] ?? k;
