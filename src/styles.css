@@ -1903,3 +1903,25 @@ input, select, textarea { border-radius: 10px; font-size: 14px; }
 .badge-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); margin-bottom: 4px; }
 .badge-icon svg { width: 18px; height: 18px; }
 .earned .badge-icon { background: var(--lavender); color: var(--dark-teal); }
+.week-cal { list-style: none; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
+.week-cal li { display: grid; justify-items: center; gap: 2px; padding: 10px 0; border-radius: 12px; background: var(--card); }
+.week-cal li span:first-child { font-size: 11px; color: var(--muted-foreground); }
+.week-cal strong { font-size: 16px; color: var(--navy); }
+.week-dot { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; border: 2px solid var(--lavender); margin-top: 4px; }
+.week-dot svg { width: 13px; height: 13px; }
+.week-cal li.checked .week-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.week-cal li.today { background: var(--teal-soft); }
+.week-cal li.upcoming { opacity: .55; }
+.sugg-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.sugg-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--card); flex-wrap: wrap; }
+.sugg-list li p { min-width: 0; flex: 1 1 200px; }
+.engage-dl { display: grid; gap: 8px; margin-top: 10px; }
+.engage-dl div { display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 12px; font-size: 13px; }
+.engage-dl dt { color: var(--muted-foreground); }
+@keyframes engage-pop { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.badge-grid li.earned .badge-icon, .journey-path li.current button { animation: engage-pop .4s ease-out both; }
+.engage-ring { transition: background .5s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .badge-grid li.earned .badge-icon, .journey-path li.current button { animation: none; }
+  .engage-ring, .journey-path button { transition: none; }
+}

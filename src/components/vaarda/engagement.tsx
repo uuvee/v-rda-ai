@@ -8,7 +8,11 @@ import {
   milestoneStates,
   streakMessage,
   supportMessage,
+  adaptiveSuggestions,
+  weekCalendar,
+  type SuggestionAction,
 } from "@/lib/engagement";
+import { Button } from "@/components/ui/button";
 
 const badgeIcons: Record<string, typeof Award> = {
   "first-step": Footprints,
@@ -99,5 +103,64 @@ export function Achievements({ s }: { s: State }) {
         })}
       </ul>
     </section>
+  );
+}
+
+export function WeekCalendar({ s, day }: { s: State; day: number }) {
+  const week = weekCalendar(day, s.checkIns);
+  return (
+    <section className="patient-section" aria-labelledby="week-title">
+      <h2 id="week-title">This week</h2>
+      <ol className="week-cal">
+        {week.map((d) => (
+          <li key={d.day} className={d.state}>
+            <span>Day</span>
+            <strong>{d.day}</strong>
+            <span className="week-dot" aria-hidden="true">{d.state === "checked" ? <Check /> : null}</span>
+            <span className="sr-only">
+              {d.state === "checked" ? "Checked in" : d.state === "upcoming" ? "Upcoming" : "No check-in recorded"}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="engage-note">Filled days had a check-in. Open days are simply open — nothing is lost.</p>
+    </section>
+  );
+}
+
+export function Suggestions({ s, onAction }: { s: State; onAction: (a: SuggestionAction) => void }) {
+  const list = adaptiveSuggestions(s).slice(0, 3);
+  if (!list.length) return null;
+  return (
+    <section className="patient-section" aria-labelledby="sugg-title">
+      <h2 id="sugg-title">Made for you</h2>
+      <p className="engage-note">Optional comfort settings. Your prescribed plan never changes here.</p>
+      <ul className="sugg-list">
+        {list.map((x) => (
+          <li key={x.id}>
+            <p>{x.text}</p>
+            <Button size="sm" variant="secondary" onClick={() => onAction(x.id)}>
+              {x.cta}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function UpcomingMilestones({ day }: { day: number }) {
+  const next = milestoneStates(day).filter((m) => m.state === "upcoming").slice(0, 2);
+  if (!next.length) return null;
+  return (
+    <ul className="sugg-list">
+      {next.map((m) => (
+        <li key={m.day}>
+          <p>
+            <strong>Day {m.day}</strong> · {m.title} — in {m.day - day} day{m.day - day === 1 ? "" : "s"}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -35,6 +35,7 @@ import {
 } from "@/lib/vaarda";
 import { Panel, StatusBadge, Empty, Modal, WeightChart, exportJSON } from "./common";
 import { toast } from "sonner";
+import { engagementSummary } from "@/lib/engagement";
 
 export const sections = [
   { path: "/", label: "Overview", icon: HeartPulse },
@@ -878,6 +879,7 @@ export function PatientProfile({ patient, onClose }: { patient: Patient; onClose
                 No approved plan recorded in this session.
               </p>
             )}
+            {patient.id === "erik" && <EngagementPanel s={s} />}
             <h3>Patient statements</h3>
             {patient.id === "erik" &&
               s.checkIns.map((c) => (
@@ -1261,5 +1263,33 @@ function Governance() {
         record system.
       </div>
     </>
+  );
+}
+
+function EngagementPanel({ s }: { s: State }) {
+  const e = engagementSummary(s);
+  const rows: [string, string][] = [
+    ["Check-in participation", `${e.checkIns} check-ins on ${e.connectedDays} day(s)`],
+    ["Completed activities", e.completed.join(", ") || "None recorded"],
+    ["Missed activities", e.missed.join(", ") || "None recorded"],
+    ["Requests for assistance", e.help.join(", ") || "None recorded"],
+    ["Reported barriers", e.barriers.join("; ") || "None reported"],
+    ["Communication preferences", e.preferences.join(", ")],
+  ];
+  return (
+    <section aria-label="Patient engagement">
+      <h3>Engagement</h3>
+      <p className="text-xs text-muted-foreground mt-1">
+        Participation only. Not used to determine clinical risk or prioritise care.
+      </p>
+      <dl className="engage-dl">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

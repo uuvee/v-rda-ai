@@ -34,3 +34,28 @@ describe("engagement layer", () => {
     expect(got).toContain("charge");
   });
 });
+
+import { adaptiveSuggestions, engagementSummary } from "@/lib/engagement";
+import { buildBrief, parseDischarge, ERIK_NOTE } from "@/lib/vaarda";
+describe("adaptive engagement and clinician visibility", () => {
+  const withPlan = (): State => {
+    const s = initialState();
+    const plan = { ...parseDischarge(ERIK_NOTE), status: "approved" as const };
+    plan.activities = plan.activities.map((a, i) => (i === 0 ? { ...a, state: "help" as const } : a));
+    return { ...s, plans: { erik: plan } };
+  };
+  it("help requests suggest contacting the care team", () => {
+    expect(adaptiveSuggestions(withPlan())[0]?.id).toBe("contact");
+  });
+  it("suggestions never alter the prescribed plan", () => {
+    const s = withPlan();
+    const before = JSON.stringify(s.plans);
+    adaptiveSuggestions(s);
+    expect(JSON.stringify(s.plans)).toBe(before);
+  });
+  it("brief includes engagement marked as not used for risk", () => {
+    const s = withPlan();
+    expect(engagementSummary(s).help).toHaveLength(1);
+    expect(buildBrief(s, "erik")).toMatch(/not used for clinical risk/);
+  });
+});

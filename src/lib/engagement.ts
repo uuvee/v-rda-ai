@@ -98,3 +98,57 @@ export function supportMessage(s: State, activities: { state: string }[]) {
   if (latest) return "Thank you for checking in with your care team.";
   return "Every small step matters.";
 }
+
+/** Non-clinical personalisation suggestions. Never touch prescribed schedules or monitoring. */
+export type SuggestionAction = "simple" | "largeText" | "voice" | "reminder" | "contact";
+export interface Suggestion { id: SuggestionAction; text: string; cta: string }
+
+export function adaptiveSuggestions(s: State, patientId = "erik"): Suggestion[] {
+  const plan = s.plans[patientId]?.status === "approved" ? s.plans[patientId] : undefined;
+  const acts = plan?.activities ?? [];
+  const out: Suggestion[] = [];
+  if (acts.some((a) => a.state === "help"))
+    out.push({ id: "contact", text: "You asked for help. Your care team can talk it through with you.", cta: "Contact care team" });
+  const confused = s.checkIns.some((c) => c.signals.some((x) => /confusion/i.test(x)));
+  if (confused && !s.simple)
+    out.push({ id: "simple", text: "Some instructions felt unclear. Would simpler wording help?", cta: "Use simple language" });
+  const missedEvening = acts.some((a) => a.state === "missed" && /^(1[7-9]|2\d)/.test(a.time));
+  if (missedEvening)
+    out.push({ id: "reminder", text: "Evenings can be busy. A reminder at another time might suit you better.", cta: "Choose reminder time" });
+  if (!s.largeText) out.push({ id: "largeText", text: "Larger text can make reading easier.", cta: "Turn on large text" });
+  if (s.channel !== "voice") out.push({ id: "voice", text: "You can listen to instructions read aloud.", cta: "Use voice" });
+  return out;
+}
+
+/** Engagement facts for clinicians. Participation only; never used for risk or priority. */
+export function engagementSummary(s: State, patientId = "erik") {
+  const plan = s.plans[patientId]?.status === "approved" ? s.plans[patientId] : undefined;
+  const acts = plan?.activities ?? [];
+  const ci = patientId === "erik" ? s.checkIns : [];
+  return {
+    checkIns: ci.length,
+    connectedDays: connectedDays(ci).count,
+    completed: acts.filter((a) => a.state === "completed").map((a) => a.title),
+    missed: acts.filter((a) => a.state === "missed").map((a) => a.title),
+    help: acts.filter((a) => a.state === "help").map((a) => a.title),
+    barriers: [...new Set(ci.flatMap((c) => c.signals.filter((x) => /confusion/i.test(x))))],
+    preferences: [
+      `language ${s.lang}`,
+      `channel ${s.channel}`,
+      s.largeText ? "large text" : "",
+      s.simple ? "simple language" : "",
+      s.gamification === false ? "encouragement off" : "",
+    ].filter(Boolean),
+  };
+}
+
+/** Monday-first week of the patient's recovery days with check-in participation. */
+export function weekCalendar(day: number, checkIns: { at: string }[], now = new Date()) {
+  const has = new Set(checkIns.map((c) => c.at.slice(0, 10)));
+  const start = Math.floor((day - 1) / 7) * 7 + 1;
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = start + i;
+    const date = new Date(now.getTime() - (day - d) * 86_400_000).toISOString().slice(0, 10);
+    return { day: d, state: d > day ? "upcoming" : has.has(date) ? "checked" : d === day ? "today" : "open" };
+  });
+}

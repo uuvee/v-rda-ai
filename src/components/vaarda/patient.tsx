@@ -24,7 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { actions, useVaarda, t, DEMO_MESSAGE, type Lang, type ActivityState } from "@/lib/vaarda";
 import { Modal, Empty, WeightChart } from "./common";
-import { DailyProgressCard, JourneyPath, Achievements } from "./engagement";
+import { DailyProgressCard, JourneyPath, Achievements, WeekCalendar, Suggestions, UpcomingMilestones } from "./engagement";
+import type { SuggestionAction } from "@/lib/engagement";
 import { toast } from "sonner";
 
 export function PatientPortal({ live = false }: { live?: boolean }) {
@@ -137,6 +138,13 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
         ? "Din avstämning har skickats till vårdteamet"
         : "Your check-in was shared with your care team",
     );
+  };
+  const onSuggestion = (a: SuggestionAction) => {
+    if (a === "simple") actions.prefs({ simple: true });
+    else if (a === "largeText") actions.prefs({ largeText: true });
+    else if (a === "voice") actions.prefs({ channel: "voice" });
+    else if (a === "reminder") setPrefs(true);
+    else toast.info("Simulated call to the HF nurse line (08:00–16:00).");
   };
   const patientNav = [
     { key: "today", label: "today", Icon: Home },
@@ -673,6 +681,18 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
       {tab === "progress" && (
         <>
           <h1>{t(lang, "progress")}</h1>
+          {gamify && plan && (
+            <>
+              <DailyProgressCard s={s} activities={acts} />
+              <WeekCalendar s={s} day={p.day} />
+              <JourneyPath day={p.day} />
+              <UpcomingMilestones day={p.day} />
+              <Achievements s={s} />
+            </>
+          )}
+          <Suggestions s={s} onAction={onSuggestion} />
+          <h2 className="mt-8">{lang === "sv" ? "Dina mätningar" : "Your measurements"}</h2>
+          <p className="engage-note">Kept separate from encouragement. Your care team reviews these.</p>
           <div className="recovery-progress">
             <div className="progress-top">
               <span>

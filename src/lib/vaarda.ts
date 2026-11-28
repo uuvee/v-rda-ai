@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { engagementSummary } from "./engagement";
+
 export type Status = "green" | "amber" | "red" | "grey";
 export type ActivityState = "pending" | "completed" | "missed" | "help";
 export type Lang = "en" | "sv" | "ar" | "ur";
@@ -493,6 +495,15 @@ export function buildBrief(s: State, id: string): string {
         .map((a) => a.title)
         .join(", ") || "none flagged"
     }`,
+    ...(id === "erik"
+      ? (() => {
+          const e = engagementSummary(s, id);
+          return [
+            `Engagement (participation only — not used for clinical risk or priority): ${e.checkIns} check-ins on ${e.connectedDays} day(s); ${e.completed.length} activities completed, ${e.missed.length} missed, ${e.help.length} help requests.`,
+            `Reported barriers: ${e.barriers.join("; ") || "none reported"}. Communication preferences: ${e.preferences.join(", ")}.`,
+          ];
+        })()
+      : []),
     `Suggested clinician questions:`,
     `- When did you first notice the breathing difficulty?`,
     `- Has this changed since your hospital discharge?`,
