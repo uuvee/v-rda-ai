@@ -168,32 +168,36 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-teal-soft: var(--teal-soft);
+  --color-lavender: var(--lavender);
+  --color-patient-bg: var(--patient-bg);
   --color-ink: var(--ink);
 }
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.981 0.003 228);
-  --foreground: oklch(0.29 0.04 228);
+  --background: #F8F9FC;
+  --foreground: #20233B;
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --navy: oklch(0.28 0.045 230);
-  --primary: oklch(0.56 0.095 183);
-  --dark-teal: oklch(0.46 0.08 184);
+  --navy: #25264F;
+  --primary: #6554C0;
+  --dark-teal: #5142A6;
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.965 0.005 228);
+  --secondary: #F2F1F9;
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.968 0.004 228);
-  --muted-foreground: oklch(0.55 0.025 230);
-  --accent: oklch(0.95 0.025 174);
+  --muted: #F3F3F8;
+  --muted-foreground: #686B80;
+  --accent: #EEEBFA;
   --accent-foreground: var(--dark-teal);
-  --border: oklch(0.935 0.008 237);
-  --input: oklch(0.91 0.01 237);
+  --border: #E5E5EF;
+  --input: #DCDCE8;
   --ring: var(--primary);
   --ink: var(--foreground);
-  --teal-soft: oklch(0.95 0.025 174);
-  --teal-glow: oklch(0.85 0.09 178);
+  --teal-soft: #EEEBFA;
+  --lavender: #D8D5F5;
+  --patient-bg: #FAF9FD;
+  --teal-glow: #D8D5F5;
   --success: oklch(0.52 0.114 157);
   --success-soft: oklch(0.96 0.03 151);
   --warning: oklch(0.56 0.12 70);
@@ -204,10 +208,10 @@
   --danger-on-dark: oklch(0.78 0.13 25);
   --destructive: var(--danger);
   --destructive-foreground: var(--primary-foreground);
-  --gradient-navy: linear-gradient(135deg, oklch(0.28 0.045 230), oklch(0.33 0.06 205));
-  --shadow-care: 0 1px 2px oklch(0.28 0.045 230 / 0.04);
-  --shadow-soft: 0 1px 2px oklch(0.28 0.045 230 / 0.04), 0 4px 16px oklch(0.28 0.045 230 / 0.04);
-  --shadow-lift: 0 12px 40px oklch(0.28 0.045 230 / 0.14);
+  --gradient-navy: linear-gradient(135deg, #25264F, #3A3577);
+  --shadow-care: 0 1px 2px oklch(0.28 0.07 280 / 0.04);
+  --shadow-soft: 0 1px 2px oklch(0.28 0.07 280 / 0.04), 0 4px 16px oklch(0.28 0.07 280 / 0.04);
+  --shadow-lift: 0 12px 40px oklch(0.28 0.07 280 / 0.14);
 }
 * {
   letter-spacing: 0;
@@ -938,7 +942,7 @@ progress::-webkit-progress-value {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: oklch(0.2 0.025 220 / 0.35);
+  background: oklch(0.22 0.05 280 / 0.35);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1317,7 +1321,7 @@ progress::-webkit-progress-value {
   --foreground: oklch(0.2 0.03 225);
   --muted-foreground: oklch(0.36 0.03 225);
   --border: oklch(0.5 0.02 225);
-  --primary: oklch(0.4 0.09 182);
+  --primary: #4A3C9C;
 }
 .mobile-menu {
   display: none;
@@ -1595,7 +1599,7 @@ input, select, textarea { border-radius: 10px; font-size: 14px; }
 .timeline-item.completed .timeline-dot { background: var(--primary); color: var(--primary-foreground); width: 32px; height: 32px; margin-left: 4px; }
 .timeline-item.completed h3 { text-decoration: line-through; text-decoration-color: var(--border); font-size: 15px; }
 .timeline-item.help .timeline-dot, .timeline-item.missed .timeline-dot { background: var(--warning-soft); color: var(--warning); }
-.patient-nav { border-top: 0; box-shadow: 0 -4px 20px oklch(0.28 0.045 230 / 0.06); padding: 6px 8px 12px; }
+.patient-nav { border-top: 0; box-shadow: 0 -4px 20px oklch(0.28 0.07 280 / 0.06); padding: 6px 8px 12px; }
 .patient-nav .nav-item { font-size: 11px; font-weight: 550; border-radius: 12px; height: 54px; }
 .patient-nav .nav-item.selected { color: var(--dark-teal); background: var(--teal-soft); }
 
@@ -1667,7 +1671,7 @@ input, select, textarea { border-radius: 10px; font-size: 14px; }
 .segmented { display: inline-flex; gap: 2px; background: var(--muted); padding: 3px; border-radius: 10px; flex-wrap: wrap; }
 .segmented button { border: 0; background: transparent; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 550; color: var(--muted-foreground); display: inline-flex; align-items: center; gap: 6px; }
 .segmented button:hover { color: var(--foreground); }
-.segmented button[aria-pressed="true"] { background: var(--card); color: var(--navy); box-shadow: 0 1px 2px oklch(0.28 0.045 230 / 0.1); }
+.segmented button[aria-pressed="true"] { background: var(--card); color: var(--navy); box-shadow: 0 1px 2px oklch(0.28 0.07 280 / 0.1); }
 .segmented .count { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--card); line-height: 17px; }
 .segmented button[aria-pressed="true"] .count { background: var(--teal-soft); color: var(--dark-teal); }
 .patient-table thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
@@ -1851,3 +1855,21 @@ input, select, textarea { border-radius: 10px; font-size: 14px; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ───────── Midnight Indigo & Lavender identity ───────── */
+.shell .sidebar { background: var(--navy); border-right: 0; color: oklch(0.86 0.03 280); }
+.sidebar .nav-caption { color: oklch(0.7 0.04 280); }
+.sidebar .nav-link { color: oklch(0.86 0.03 280); }
+.sidebar .nav-link:hover { background: oklch(1 0 0 / 0.08); color: #fff; }
+.sidebar .nav-link.active { background: var(--teal-soft); color: var(--navy); }
+.sidebar .nav-link.active::before { background: var(--lavender); }
+.sidebar.collapsed .nav-group + .nav-group { border-top-color: oklch(1 0 0 / 0.12); }
+.sidebar-bottom button { color: oklch(0.86 0.03 280); }
+.sidebar-bottom button:hover { background: oklch(1 0 0 / 0.08); color: #fff; }
+.sidebar .care-note { background: oklch(1 0 0 / 0.06); color: oklch(0.86 0.03 280); border-color: transparent; }
+.patient-shell, .patient-app, .patient-page { background-color: var(--patient-bg); }
+.brand em, .brand-name em { color: var(--primary); font-style: normal; }
+.wordmark { color: var(--navy); }
+.wordmark em { color: var(--primary); font-style: normal; }
+.wordmark svg { color: var(--primary); }
+.sidebar .care-note, .sidebar .care-note * { color: oklch(0.9 0.025 280); } .sidebar .care-note strong, .sidebar .care-note b, .sidebar .care-note h3, .sidebar .care-note h4 { color: #fff; }
