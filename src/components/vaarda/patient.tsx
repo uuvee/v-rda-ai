@@ -18,6 +18,8 @@ import {
   ChevronRight,
   Bell,
   Check,
+  Gauge,
+  Footprints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { actions, useVaarda, t, DEMO_MESSAGE, type Lang, type ActivityState } from "@/lib/vaarda";
@@ -91,6 +93,21 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
   if (!p) return null;
   const acts = plan?.activities.filter((a) => a.day === 1 || a.day === day) ?? [];
   const done = acts.filter((a) => a.state === "completed").length;
+  const hour = (x: string) => {
+    const m = /^(\d{2}):/.exec(x);
+    if (m) return Number(m[1]);
+    return x === "Morning" ? 8 : 20;
+  };
+  const next = [...acts]
+    .filter((a) => a.state === "pending")
+    .sort((x, y) => hour(x.time) - hour(y.time))[0];
+  const groupLabels =
+    lang === "sv" ? ["Morgon", "Eftermiddag", "Kväll"] : ["Morning", "Afternoon", "Evening"];
+  const groups = [
+    [groupLabels[0], acts.filter((a) => hour(a.time) < 12)],
+    [groupLabels[1], acts.filter((a) => hour(a.time) >= 12 && hour(a.time) < 17)],
+    [groupLabels[2], acts.filter((a) => hour(a.time) >= 17)],
+  ] as const;
   const submit = () => {
     if (!plan) {
       toast.info("A clinician must approve your care plan before this demonstration check-in.");
@@ -151,73 +168,181 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
             <h1>{t(lang, "morning")}, Erik.</h1>
             <p>{t(lang, "step")}</p>
           </div>
-          <div className="recovery-progress">
-            <div className="progress-top">
-              <span>{lang === "sv" ? "Dagens återhämtning" : "Today's recovery"}</span>
-              <strong>
-                {done} / {acts.length} {lang === "sv" ? "aktiviteter" : "activities"}
-              </strong>
+          <div className="journey">
+            <div
+              className="journey-ring"
+              style={{ ["--pct" as string]: `${(p.day / 30) * 100}%` }}
+              aria-hidden="true"
+            >
+              <span>{p.day}</span>
             </div>
-            <progress value={done} max={acts.length || 1} />
-          </div>
-          <div className="section-heading">
-            <h2>{lang === "sv" ? "Dina aktiviteter idag" : "Your activities today"}</h2>
-            <span className="text-primary text-[10px]">
-              {plan ? "Clinician-approved" : "Awaiting approval"}
-            </span>
+            <div>
+              <strong>
+                {lang === "sv"
+                  ? `Dag ${p.day} av din 30-dagars återhämtning`
+                  : `Day ${p.day} of your 30-day recovery journey`}
+              </strong>
+              <p>
+                {plan
+                  ? lang === "sv"
+                    ? `${done} av ${acts.length} aktiviteter klara idag`
+                    : `${done} of ${acts.length} activities done today`
+                  : lang === "sv"
+                    ? "Din plan granskas av vårdteamet"
+                    : "Your care team is reviewing your plan"}
+              </p>
+            </div>
           </div>
           {!plan ? (
-            <Empty title={lang === "sv" ? "Din plan förbereds" : "Your plan is being prepared"}>
-              {t(lang, "notYet")}
-            </Empty>
+            <div className="awaiting">
+              <div className="awaiting-icon">
+                <HeartPulse />
+              </div>
+              <h2>
+                {lang === "sv"
+                  ? "Din personliga återhämtningsplan förbereds."
+                  : "Your personalised recovery plan is being prepared."}
+              </h2>
+              <p>
+                {lang === "sv"
+                  ? "Ditt vårdteam granskar dina instruktioner. När de är godkända visas dina dagliga aktiviteter här."
+                  : "Your care team is reviewing your instructions. Once approved, your daily recovery activities will appear here."}
+              </p>
+              <ol className="awaiting-steps">
+                <li className="done">
+                  <Check />{" "}
+                  {lang === "sv"
+                    ? "Utskrivningsinstruktioner mottagna"
+                    : "Discharge instructions received"}
+                </li>
+                <li className="current">
+                  <span />{" "}
+                  {lang === "sv" ? "Vårdteamet granskar din plan" : "Care team reviewing your plan"}
+                </li>
+                <li>
+                  <span />{" "}
+                  {lang === "sv" ? "Din återhämtning börjar" : "Your recovery journey begins"}
+                </li>
+              </ol>
+              <Button variant="outline" asChild>
+                <a
+                  href="tel:+46000000000"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    toast.info("Simulated call to the HF nurse line (08:00–16:00).");
+                  }}
+                >
+                  <Phone /> {lang === "sv" ? "Kontakta vårdteamet" : "Contact your care team"}
+                </a>
+              </Button>
+            </div>
           ) : (
             <>
-              {acts.map((a) => (
-                <div className="patient-activity" key={a.id}>
-                  <div className="activity-icon">
-                    {a.category === "Medication" ? (
-                      <Pill />
-                    ) : a.title.includes("weight") ? (
-                      <Scale />
-                    ) : (
-                      <Activity />
-                    )}
+              {next ? (
+                <section className="next-step" aria-labelledby="next-step-title">
+                  <span className="next-eyebrow">
+                    <Sparkles /> {lang === "sv" ? "Ditt nästa steg" : "Your next step"}
+                  </span>
+                  <div className="next-main">
+                    <div className="next-icon">{iconFor(next)}</div>
+                    <div className="min-w-0">
+                      <small>{next.time}</small>
+                      <h2 id="next-step-title">{translateActivity(lang, next.title)}</h2>
+                    </div>
                   </div>
-                  <div className="activity-body">
-                    <small>
-                      {a.time} · {a.category}
-                    </small>
-                    <h3>{translateActivity(lang, a.title)}</h3>
-                    <details>
-                      <summary>
-                        {t(lang, "why")} / {lang === "sv" ? "Instruktion" : "Instructions"}
-                      </summary>
-                      <p>{s.simple ? a.explanation.split(".")[0] : a.explanation}</p>
-                      <Button size="sm" variant="ghost" onClick={() => speak(a.explanation)}>
-                        <Volume2 /> {lang === "sv" ? "Lyssna" : "Listen"}
-                      </Button>
-                    </details>
-                    <select
-                      aria-label={`Status: ${a.title}`}
-                      value={a.state}
-                      onChange={(e) => actions.setActivity(a.id, e.target.value as ActivityState)}
+                  <p>{s.simple ? next.explanation.split(".")[0] : next.explanation}</p>
+                  <div className="next-actions">
+                    <Button size="lg" onClick={() => actions.setActivity(next.id, "completed")}>
+                      <Check /> {lang === "sv" ? "Markera som klar" : "Mark as done"}
+                    </Button>
+                    <Button size="lg" variant="secondary" onClick={() => speak(next.explanation)}>
+                      <Volume2 /> {lang === "sv" ? "Lyssna" : "Listen"}
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="ghost"
+                      onClick={() => actions.setActivity(next.id, "help")}
                     >
-                      <option value="pending">{t(lang, "pending")}</option>
-                      <option value="completed">{t(lang, "done")}</option>
-                      <option value="missed">{t(lang, "missed")}</option>
-                      <option value="help">{t(lang, "help")}</option>
-                    </select>
-                    {a.category === "Medication" && (
-                      <p>
-                        {lang === "sv"
-                          ? "Självrapporterat, inte verifierat."
-                          : "Patient-reported, not independently verified."}
-                      </p>
-                    )}
+                      {t(lang, "help")}
+                    </Button>
                   </div>
-                </div>
-              ))}
-              <Button className="w-full mt-5" onClick={() => setTab("checkin")}>
+                </section>
+              ) : (
+                <section className="next-step calm">
+                  <span className="next-eyebrow">
+                    <Check /> {lang === "sv" ? "Allt klart för idag" : "All done for today"}
+                  </span>
+                  <p>
+                    {lang === "sv"
+                      ? "Bra jobbat. Vila och hör av dig om något känns annorlunda."
+                      : "Well done. Rest, and tell us if anything feels different."}
+                  </p>
+                </section>
+              )}
+              <div className="section-heading">
+                <h2>{lang === "sv" ? "Idag" : "Today"}</h2>
+                <span className="approved-tag">
+                  <Check className="size-3" /> Clinician-approved
+                </span>
+              </div>
+              <div className="timeline">
+                {groups.map(([label, items]) =>
+                  items.length ? (
+                    <div className="timeline-group" key={label}>
+                      <div className="timeline-label">{label}</div>
+                      {items.map((a) => (
+                        <div className={`timeline-item ${a.state}`} key={a.id}>
+                          <div className="timeline-dot">
+                            {a.state === "completed" ? <Check /> : iconFor(a)}
+                          </div>
+                          <div className="activity-body">
+                            <small>
+                              {a.time} · {a.category}
+                            </small>
+                            <h3>{translateActivity(lang, a.title)}</h3>
+                            {a.state !== "completed" && (
+                              <details>
+                                <summary>
+                                  {t(lang, "why")} /{" "}
+                                  {lang === "sv" ? "Instruktion" : "Instructions"}
+                                </summary>
+                                <p>{s.simple ? a.explanation.split(".")[0] : a.explanation}</p>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => speak(a.explanation)}
+                                >
+                                  <Volume2 /> {lang === "sv" ? "Lyssna" : "Listen"}
+                                </Button>
+                              </details>
+                            )}
+                            {a.category === "Medication" && a.state !== "completed" && (
+                              <p className="text-xs text-muted-foreground">
+                                {lang === "sv"
+                                  ? "Självrapporterat, inte verifierat."
+                                  : "Patient-reported, not independently verified."}
+                              </p>
+                            )}
+                          </div>
+                          <select
+                            aria-label={`Status: ${a.title}`}
+                            value={a.state}
+                            onChange={(e) =>
+                              actions.setActivity(a.id, e.target.value as ActivityState)
+                            }
+                          >
+                            <option value="pending">{t(lang, "pending")}</option>
+                            <option value="completed">{t(lang, "done")}</option>
+                            <option value="missed">{t(lang, "missed")}</option>
+                            <option value="help">{t(lang, "help")}</option>
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null,
+                )}
+              </div>
+              <Button className="w-full mt-5" size="lg" onClick={() => setTab("checkin")}>
                 <HeartPulse />
                 {lang === "sv" ? "Gör din dagliga avstämning" : "Complete your daily check-in"}
               </Button>
@@ -654,6 +779,17 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
       )}
     </div>
   );
+}
+function iconFor(a: { category: string; title: string }) {
+  const t = a.title.toLowerCase();
+  if (a.category === "Medication") return <Pill />;
+  if (t.includes("weigh")) return <Scale />;
+  if (t.includes("blood pressure")) return <Gauge />;
+  if (t.includes("walk")) return <Footprints />;
+  if (a.category === "Appointment" || t.includes("follow-up") || t.includes("blood test"))
+    return <CalendarDays />;
+  if (t.includes("check")) return <HeartPulse />;
+  return <Activity />;
 }
 function translateActivity(lang: Lang, title: string) {
   const sv: Record<string, string> = {

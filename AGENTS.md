@@ -38,3 +38,4 @@ use the editor.
 - Keep every named clinician workspace on its own TanStack content route with unique metadata, so navigation, SSR and page previews stay consistent.
 - Keep AI explicitly simulated until a validated server-side model integration is added; unfamiliar source notes require review and must not inherit seed clinical thresholds.
 - Clinician overview metrics filter the patient queue via props on PatientTable; priorities are derived only from recorded alerts and draft plans so the section never invents clinical advice.
+- Live Demo (components/vaarda/demo.tsx) owns its own layout and derives its event feed only from recorded shared state, never from timers or invented events.

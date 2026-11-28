@@ -42,6 +42,7 @@ import {
 } from "./clinician";
 import { Wordmark, Modal } from "./common";
 import { PatientPortal } from "./patient";
+import { DemoMode } from "./demo";
 import { toast } from "sonner";
 
 export function VaardaApp({
@@ -221,58 +222,7 @@ export function VaardaApp({
           </Button>
         </div>
       </header>
-      {mode === "demo" && (
-        <div className="demo-strip">
-          <span className="step-no">{started ? step + 1 : <Play className="size-3" />}</span>
-          <div>
-            <strong>{started ? demoSteps[step] : "A connected care journey, in 90 seconds"}</strong>
-            <small>
-              {started
-                ? `Step ${step + 1} of 8 · Each action updates the same patient record`
-                : "Erik's discharge note → approved plan → patient check-in → clinician review"}
-            </small>
-          </div>
-          <div className="demo-next flex gap-2">
-            <Button size="sm" variant="secondary" onClick={startDemo}>
-              {started ? <RotateCcw /> : <Play />}
-              {started ? "Reset Demo" : "Start Demo"}
-            </Button>
-            {started && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  if (step === 0 && !s.plans["erik"]) {
-                    toast.info("Generate a draft first.");
-                    return;
-                  }
-                  if (step === 1 && s.plans["erik"]?.status !== "approved") {
-                    toast.info("Review flagged items and approve the plan first.");
-                    return;
-                  }
-                  if (
-                    step === 2 &&
-                    !s.plans["erik"]?.activities.some((a) => a.state === "completed")
-                  ) {
-                    toast.info("Complete one patient activity first.");
-                    return;
-                  }
-                  if (step === 3 && !s.checkIns.length) {
-                    toast.info("Submit the demo patient check-in first.");
-                    return;
-                  }
-                  if (step === 5 && !s.brief) {
-                    toast.info("Generate Erik's follow-up brief first.");
-                    return;
-                  }
-                  setStep(Math.min(7, step + 1));
-                }}
-              >
-                Next <ChevronRight />
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+      {mode === "demo" && <DemoMode />}
       {mode === "clinician" && (
         <div className="shell">
           <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
@@ -336,52 +286,6 @@ export function VaardaApp({
         </div>
       )}
       {mode === "patient" && <PatientPortal />}
-      {mode === "demo" &&
-        (step === 7 && started ? (
-          <main className="workspace py-16">
-            <Wordmark />
-            <h1 className="mt-10">Care doesn't end at discharge.</h1>
-            <p className="max-w-2xl text-muted-foreground leading-8 mt-6">
-              We turn clinical instructions into daily actions, patient responses into clinical
-              insights, and fragmented follow-up into continuous care.
-            </p>
-            <Button className="mt-8" onClick={startDemo}>
-              <RotateCcw /> Restart the journey
-            </Button>
-            <div className="notice mt-8">
-              Synthetic-data hackathon prototype. No clinical effectiveness or regulatory conformity
-              claims.
-            </div>
-          </main>
-        ) : (
-          <div className="live-shell">
-            <PatientPortal live />
-            <div>
-              {started && step < 2 ? (
-                <main className="workspace">
-                  <div className="page-heading">
-                    <div>
-                      <h1>Discharge planning</h1>
-                      <p className="text-muted-foreground mt-2">
-                        Erik Andersson · synthetic source note
-                      </p>
-                    </div>
-                  </div>
-                  <Planning />
-                </main>
-              ) : (
-                <Clinician section={started ? currentDemoSection : "/"} />
-              )}
-              {started && step === 5 && erik && (
-                <div className="p-6">
-                  <Button onClick={() => setProfile(true)}>
-                    <HeartPulse /> Open Erik's follow-up brief
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
       {profile && erik && <PatientProfile patient={erik} onClose={() => setProfile(false)} />}
       {mobileNav && (
         <Modal title="Clinician navigation" onClose={() => setMobileNav(false)}>

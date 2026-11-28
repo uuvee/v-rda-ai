@@ -175,6 +175,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
             a.level === "grey"
               ? `Scheduled monitoring missed: ${a.trigger.toLowerCase()}. Status unknown until contact.`
               : `${a.trigger}. Flagged for review under the approved care plan.`,
+          meta: `${a.at} · Source: ${a.quote ? `“${a.quote.slice(0, 60)}${a.quote.length > 60 ? "…" : ""}”` : a.rule}`,
           tag:
             a.level === "red"
               ? "Urgent review"
@@ -193,6 +194,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
           level: "teal" as const,
           patient: p,
           title: p?.name ?? "Draft plan",
+          meta: `Version ${pl.version} · Source: discharge summary`,
           text: "A simulated recovery-plan draft is waiting for your review. Nothing reaches the patient until you approve.",
           tag: "Approval pending",
         };
@@ -247,8 +249,9 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
                 <span className={`priority-tag ${x.level}`}>{x.tag}</span>
                 <strong>{x.title}</strong>
                 <p>{x.text}</p>
+                <span className="priority-meta">{x.meta}</span>
                 <span className="priority-cta">
-                  Open patient <ArrowRight className="size-3" />
+                  Review patient <ArrowRight className="size-3" />
                 </span>
               </button>
             ))
@@ -409,17 +412,30 @@ function PatientTable({
             <option value="priority">Priority first</option>
             <option value="name">Name A–Z</option>
           </select>
-          <select
-            aria-label="Filter patient status"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">All statuses</option>
-            <option value="red">Urgent review</option>
-            <option value="amber">Needs review</option>
-            <option value="grey">Missing check-in</option>
-            <option value="green">No escalation</option>
-          </select>
+          <div className="segmented" role="group" aria-label="Filter patient status">
+            {(
+              [
+                ["all", "All patients"],
+                ["red", "Urgent"],
+                ["amber", "Needs review"],
+                ["grey", "Missing check-in"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                type="button"
+                key={k}
+                aria-pressed={filter === k}
+                onClick={() => setFilter(k)}
+              >
+                {label}
+                <span className="count">
+                  {k === "all"
+                    ? s.patients.length
+                    : s.patients.filter((p) => p.status === k).length}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="table-scroll">
@@ -431,7 +447,7 @@ function PatientTable({
               <th>Latest check-in</th>
               <th>Activity completion</th>
               <th>Review status</th>
-              <th>Care team</th>
+              <th>Next follow-up</th>
               <th />
             </tr>
           </thead>
@@ -467,7 +483,14 @@ function PatientTable({
                 <td>
                   <StatusBadge status={p.status} />
                 </td>
-                <td>{p.clinician}</td>
+                <td>
+                  {s.appointments.find((x) => x.patientId === p.id && x.status !== "completed")
+                    ?.type ?? <span className="text-muted-foreground">—</span>}
+                  <div className="text-xs text-muted-foreground">
+                    {s.appointments.find((x) => x.patientId === p.id && x.status !== "completed")
+                      ?.when ?? p.clinician}
+                  </div>
+                </td>
                 <td>
                   <Button
                     variant="ghost"
