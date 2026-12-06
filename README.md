@@ -6,7 +6,7 @@
 
 > [!IMPORTANT]
 > **Healthcare prototype: synthetic data only, not for clinical use.**
-> vårda AI was built during an AI Health Hackathon. It is not a certified medical device and has not been clinically validated. Every patient, clinician and clinical note in it is fictional. AI extraction, SMS, voice calls, appointment booking and EHR exchange are **simulated**: no model is called and no messages are sent.
+> vårda AI was built at AI Health Hackathon Stockholm 2026. It is not a certified medical device and has not been clinically validated. Every patient, clinician and clinical note in it is fictional. AI extraction, SMS, voice calls, appointment booking and EHR exchange are **simulated**: no model is called and no messages are sent.
 
 ![Clinician overview](docs/screenshots/clinician-overview.png)
 
@@ -139,8 +139,16 @@ Running cost: **$0**. No secret keys are stored in this repository.
 
 See [roadmap.md](roadmap.md). Next steps include a validated server-side AI integration, clinical co-design and usability testing with heart failure nurses and patients, real FHIR/EHR integration in a test environment, and a formal risk-management file.
 
-## Author
+## Team
 
-**Valerie Awobade**: concept, product design and development. GitHub: [@uuvee](https://github.com/uuvee)
+Built by **Team 6** at [AI Health Hackathon Stockholm 2026](https://aievents.se/en/events/ai-health-hackathon-stockholm-2026/) (28 November 2026).
+
+- **Valerie Awobade** ([LinkedIn](https://www.linkedin.com/in/valerie-awobade/) · [GitHub](https://github.com/uuvee)): built the application in Lovable, prompt engineering, product design and deployment
+- Shakeel J
+- Pingying Chen
+- Carter Lee
+- Junaid
+
+This standalone deployment and its documentation are maintained by Valerie Awobade.
 
 *vårda* is Swedish for "to care for".
