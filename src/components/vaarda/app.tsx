@@ -72,7 +72,8 @@ export function VaardaApp({
   const read = useServerFn(readDemoSession);
   const save = useServerFn(saveDemoSession);
   const [session, setSession] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  // "local" = standalone demo without a database: skip cloud saves entirely.
+  const [ready, setReady] = useState<false | "cloud" | "local">(false);
   useEffect(() => {
     let cancelled = false;
     const stored = localStorage.getItem("vaarda-demo-capability");
@@ -90,13 +91,13 @@ export function VaardaApp({
             /* local backup */
           }
         }
-        setCloud(r.ok ? "Saved to Cloud" : "Local backup");
-        setReady(true);
+        setCloud(r.local ? "Saved on this device" : r.ok ? "Saved to Cloud" : "Local backup");
+        setReady(r.local ? "local" : "cloud");
       })
       .catch(() => {
         if (!cancelled) {
           setCloud("Local backup");
-          setReady(true);
+          setReady("cloud");
         }
       });
     return () => {
@@ -104,7 +105,7 @@ export function VaardaApp({
     };
   }, [read]);
   useEffect(() => {
-    if (!ready || !session) return;
+    if (ready !== "cloud" || !session) return;
     const timer = window.setTimeout(() => {
       save({ data: { token: session, state: JSON.stringify(s) } })
         .then((r) => setCloud(r.ok ? "Saved to Cloud" : "Local backup"))

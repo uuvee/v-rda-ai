@@ -6,10 +6,16 @@ async function hash(token: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, "0")).join("");
 }
+// Standalone deployments (e.g. the public portfolio demo) run without a database:
+// progress then stays in the visitor's browser only.
+function cloudSaveEnabled() {
+  return Boolean(process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]);
+}
 // Isolated synthetic sessions are authorized by a private capability, not clinical roles.
 export const readDemoSession = createServerFn({ method: "POST" })
   .inputValidator(z.object({ token: capability }))
   .handler(async ({ data }) => {
+    if (!cloudSaveEnabled()) return { state: null, ok: false, local: true };
     const tokenHash = await hash(data.token);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
@@ -17,8 +23,8 @@ export const readDemoSession = createServerFn({ method: "POST" })
       .select("state")
       .eq("token_hash", tokenHash)
       .maybeSingle();
-    if (error) return { state: null, ok: false };
-    return { state: typeof row?.state === "string" ? row.state : null, ok: true };
+    if (error) return { state: null, ok: false, local: false };
+    return { state: typeof row?.state === "string" ? row.state : null, ok: true, local: false };
   });
 export const saveDemoSession = createServerFn({ method: "POST" })
   .inputValidator(
@@ -44,10 +50,11 @@ export const saveDemoSession = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data }) => {
+    if (!cloudSaveEnabled()) return { ok: false, local: true };
     const tokenHash = await hash(data.token);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("synthetic_demo_sessions")
       .upsert({ token_hash: tokenHash, state: data.state, updated_at: new Date().toISOString() });
-    return { ok: !error };
+    return { ok: !error, local: false };
   });
