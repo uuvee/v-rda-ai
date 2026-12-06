@@ -1,24 +1,146 @@
-# Vårda AI
+# vårda AI
 
-Implement exactly the screenshot and nothing else
+**Care doesn't end at discharge.** A prototype for the first 14 days after a heart failure hospital stay. It turns discharge instructions into a recovery plan that a clinician approves, supports the patient with daily check-ins, and sends patient-reported warning signs back to the care team.
 
-This project was built with [Lovable](https://lovable.dev).
+### 🔗 Live demo: **[varda-ai.valerieawobade.workers.dev](https://varda-ai.valerieawobade.workers.dev)**
 
-## Build with Lovable
+> [!IMPORTANT]
+> **Healthcare prototype: synthetic data only, not for clinical use.**
+> vårda AI was built during an AI Health Hackathon. It is not a certified medical device and has not been clinically validated. Every patient, clinician and clinical note in it is fictional. AI extraction, SMS, voice calls, appointment booking and EHR exchange are **simulated**: no model is called and no messages are sent.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/1f57ecda-ee49-46c0-bf5a-11cdba3d2c42).
+![Clinician overview](docs/screenshots/clinician-overview.png)
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+---
 
-## Development
+## The problem
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Patients with heart failure have a high risk of readmission in the first weeks after discharge. Instructions are long and written for clinicians. Warning signs such as rapid weight gain or breathlessness when lying flat are easy to miss at home, and care teams often hear about them too late.
+
+## What vårda AI does
+
+| | |
+|---|---|
+| **Discharge note → recovery plan** | A free-text discharge summary becomes a draft 14-day plan with daily weight, blood pressure, medication and activity tasks. Each task links to the source sentence it came from. |
+| **Clinician in control** | Nothing reaches the patient until a clinician has reviewed every flagged item and approved the plan. Thresholds missing from the source note are never invented. |
+| **Patient app** | One clear "next step" at a time. Activities take one screen each, with read-aloud, large text, a simple-language mode, Swedish/English, and an "unable to measure" option. |
+| **Rule-based escalation** | Check-ins are matched against clinician-approved rules (for example, a 2 kg gain over 3 days is amber and breathlessness at rest is red, with "call 112"). The patient's original words are kept. |
+| **Clinician workspace** | Prioritised patient queue, alert queue, follow-up briefs, care plans and appointments for five synthetic patients. |
+| **Interoperability** | Structured recovery data can be exported as a synthetic FHIR bundle. |
+| **Governance** | STEEEP quality aims and an EU MDR Annex I readiness view that shows openly what evidence is still missing. |
+
+<table>
+<tr>
+<td width="30%"><img src="docs/screenshots/patient-app.png" alt="Patient app on a phone"><br><sub>Patient app: today's next step</sub></td>
+<td><img src="docs/screenshots/discharge-planning.png" alt="Discharge planning"><br><sub>Discharge note → source-linked draft plan awaiting clinician review</sub><br><br>
+<img src="docs/screenshots/alerts.png" alt="Alert queue"><br><sub>Alert queue: patient statements routed by approved rules</sub></td>
+</tr>
+</table>
+
+| Live demo mode | Safety & governance |
+|---|---|
+| ![Live demo](docs/screenshots/live-demo.png) | ![Governance](docs/screenshots/governance.png) |
+
+## Try the demo in 90 seconds
+
+1. Open the [live demo](https://varda-ai.valerieawobade.workers.dev) and click **Demo guide** (or **Live Demo → Start Demo**).
+2. **Discharge Planning → Generate Recovery Plan** for Mr. Lindqvist (74, day 3 of 14).
+3. Click **Confirm reviewed** on each flagged item, then **Approve & activate plan**.
+4. Switch to **Patient**: record a weight or submit a symptom check-in.
+5. Back in **Clinician**, see the escalation in **Alerts**, generate a follow-up brief, and explore the FHIR export under **Interoperability**.
+
+Progress is saved in your own browser only. **Demo guide → Reset Demo** starts again.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["Visitor's browser"]
+        UI["React 19 UI<br/>Patient · Clinician · Live Demo"]
+        Store["Shared state store<br/>(deterministic safety rules)"]
+        LS[("localStorage<br/>synthetic demo state")]
+        UI <--> Store <--> LS
+    end
+
+    subgraph CF["Cloudflare Workers (free plan)"]
+        SSR["TanStack Start SSR<br/>12 routes + server functions"]
+        Assets["Static assets"]
+    end
+
+    GH["GitHub<br/>uuvee/v-rda-ai"] -- "push to main → auto build & deploy" --> CF
+    Lovable["Lovable editor"] <-- "two-way Git sync" --> GH
+    Browser <-- HTTPS --> CF
+    SSR -. "optional, only if configured" .-> DB[("Supabase Postgres<br/>synthetic_demo_sessions")]
+```
+
+- **Rendering:** TanStack Start renders each page on the server for fast first loads and correct page titles, then hydrates in the browser.
+- **State:** patient and clinician views share one store in the browser, so an action on one side shows up on the other immediately. The safety and escalation rules are deterministic functions, kept separate from the simulated "AI" extraction.
+- **Persistence:** the public demo runs without a database and saves to `localStorage`. If `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set on the server, sessions are also saved to a service-only Postgres table, keyed by a hashed private token (this is how it runs inside Lovable Cloud).
+- **Hosting:** Cloudflare Workers free plan. Each push to `main` rebuilds and redeploys automatically.
+
+## Tech stack
+
+| Layer | Tools |
+|---|---|
+| Framework | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router, server functions), Vite |
+| Language | TypeScript, Zod validation |
+| UI | Tailwind CSS 4, shadcn/ui (Radix UI), lucide-react, Recharts |
+| Data (optional) | Supabase (Postgres) |
+| Testing | Vitest + Testing Library: 31 tests covering safety rules, activity recording, engagement logic and routing |
+| Hosting / CI | Cloudflare Workers + Workers Builds, GitHub |
+| Built with | [Lovable](https://lovable.dev) |
+
+## Project structure
+
+```
+src/
+├── routes/                 # One file per page (TanStack file-based routing)
+├── components/vaarda/      # App shell, patient app, clinician workspace, live demo, activities
+├── lib/vaarda.ts           # Synthetic data, shared store, deterministic safety rules
+├── lib/engagement.ts       # Participation-only progress, streaks and achievements
+├── lib/demo-session.functions.ts  # Server functions for optional cloud saving
+└── test/                   # Vitest suites
+```
+
+## Run locally
+
+Requires [Bun](https://bun.sh) (or Node.js 22+).
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+git clone https://github.com/uuvee/v-rda-ai.git
+cd v-rda-ai
+bun install
+bun run dev      # http://localhost:8080
+bun run test     # run the test suite
+bun run build    # production build for Cloudflare Workers (.output/)
 ```
+
+No environment variables are needed. Without database credentials the app runs in browser-only mode.
+
+## Deployment
+
+Hosted on **Cloudflare Workers (free plan)** and connected to this repository through Workers Builds:
+
+| Setting | Value |
+|---|---|
+| Build command | `bun run build` |
+| Deploy command | `npx wrangler deploy` |
+| Environment variables | none (optional: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` as encrypted secrets) |
+
+Running cost: **$0**. No secret keys are stored in this repository.
+
+## Safety, privacy and limitations
+
+- **Synthetic data only.** The five patients (Nils Lindqvist, Ingrid Lindberg, Ahmed Hassan, Maria Nilsson and Lars Johansson) are fictional. Please don't enter real personal or health information.
+- **AI is simulated.** Plan extraction and follow-up briefs come from predefined logic, not a language model. A real model integration would need clinical validation before use.
+- **Human oversight.** Plans need clinician approval, and the patient-engagement features reward participation only. They never feed into risk scores or suggest clinical improvement.
+- **Not a medical device.** Regulatory work (EU MDR, clinical evidence, risk management, usability validation) has not been done. The governance page lists what would be required.
+
+## Roadmap
+
+See [roadmap.md](roadmap.md). Next steps include a validated server-side AI integration, clinical co-design and usability testing with heart failure nurses and patients, real FHIR/EHR integration in a test environment, and a formal risk-management file.
+
+## Author
+
+**Valerie Awobade**: concept, product design and development. GitHub: [@uuvee](https://github.com/uuvee)
+
+*vårda* is Swedish for "to care for".
