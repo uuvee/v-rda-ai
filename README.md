@@ -24,7 +24,8 @@ Patients with heart failure have a high risk of readmission in the first weeks a
 | **Clinician in control** | Nothing reaches the patient until a clinician has reviewed every flagged item and approved the plan. Thresholds missing from the source note are never invented. |
 | **Patient app** | One clear "next step" at a time. Activities take one screen each, with read-aloud, large text, a simple-language mode, Swedish/English, and an "unable to measure" option. |
 | **Rule-based escalation** | Check-ins are matched against clinician-approved rules (for example, a 2 kg gain over 3 days is amber and breathlessness at rest is red, with "call 112"). The patient's original words are kept. |
-| **Clinician workspace** | Prioritised patient queue, alert queue, follow-up briefs, care plans and appointments for five synthetic patients. |
+| **Clinician workspace** | Prioritised patient queue, alert queue, follow-up briefs, care plans and appointments for five synthetic patients. Four have profiles generated with [Synthea](https://synthetichealth.github.io/synthea/). |
+| **Why it matters** | The Impact page cites published Swedish data: 20.3% of heart failure patients are readmitted within 30 days, and 60.1% of first-year readmissions happen in the first 3 months. |
 | **Interoperability** | Structured recovery data can be exported as a synthetic FHIR bundle. |
 | **Governance** | STEEEP quality aims and an EU MDR Annex I readiness view that shows openly what evidence is still missing. |
 
@@ -36,9 +37,20 @@ Patients with heart failure have a high risk of readmission in the first weeks a
 </tr>
 </table>
 
-| Live demo mode | Safety & governance |
+| Live demo mode | Impact: cited Swedish data |
 |---|---|
-| ![Live demo](docs/screenshots/live-demo.png) | ![Governance](docs/screenshots/governance.png) |
+| ![Live demo](docs/screenshots/live-demo.png) | ![Impact](docs/screenshots/impact.png) |
+
+## Data
+
+| Data | Source | Real or synthetic |
+|---|---|---|
+| Mr. Lindqvist (guided demo patient) and his discharge note | Written by the team | Synthetic |
+| Lani Durgan, Merle Kohler, Karine Wolff, Darius Krajcik: name, age, diagnoses, medicines, ejection fraction or NT-proBNP, clinic weight | Generated with [Synthea](https://synthetichealth.github.io/synthea/) (seed 2026), MITRE's open-source synthetic patient generator; output is public domain | Synthetic, statistically realistic |
+| 14-day home readings, check-ins, patient quotes and alerts | Scripted for the demo | Synthetic |
+| Readmission and prevalence figures on the Impact page | [Wideqvist et al., ESC Heart Failure 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006673/); [Zarrinkoub et al., Eur J Heart Fail 2013](https://pubmed.ncbi.nlm.nih.gov/23645498/) | Real published statistics |
+
+Real patient records are not used and cannot legally be published. See [scripts/synthea](scripts/synthea/README.md) to regenerate the Synthea profiles.
 
 ## Try the demo in 90 seconds
 
@@ -96,6 +108,7 @@ src/
 ├── routes/                 # One file per page (TanStack file-based routing)
 ├── components/vaarda/      # App shell, patient app, clinician workspace, live demo, activities
 ├── lib/vaarda.ts           # Synthetic data, shared store, deterministic safety rules
+├── lib/synthea-cohort.ts   # Patient profiles generated with Synthea
 ├── lib/engagement.ts       # Participation-only progress, streaks and achievements
 ├── lib/demo-session.functions.ts  # Server functions for optional cloud saving
 └── test/                   # Vitest suites
@@ -130,7 +143,7 @@ Running cost: **$0**. No secret keys are stored in this repository.
 
 ## Safety, privacy and limitations
 
-- **Synthetic data only.** The five patients (Nils Lindqvist, Ingrid Lindberg, Ahmed Hassan, Maria Nilsson and Lars Johansson) are fictional. Please don't enter real personal or health information.
+- **Synthetic data only.** All five patients are fictional: Nils Lindqvist was written by the team, and the other four were generated with Synthea. Please don't enter real personal or health information.
 - **AI is simulated.** Plan extraction and follow-up briefs come from predefined logic, not a language model. A real model integration would need clinical validation before use.
 - **Human oversight.** Plans need clinician approval, and the patient-engagement features reward participation only. They never feed into risk scores or suggest clinical improvement.
 - **Not a medical device.** Regulatory work (EU MDR, clinical evidence, risk management, usability validation) has not been done. The governance page lists what would be required.
