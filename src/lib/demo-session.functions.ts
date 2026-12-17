@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { PATIENT_IDS } from "./vaarda";
 
 const capability = z.string().uuid();
 async function hash(token: string) {
@@ -38,9 +39,9 @@ export const saveDemoSession = createServerFn({ method: "POST" })
             const v = JSON.parse(s);
             return (
               Array.isArray(v.patients) &&
-              v.patients.length === 5 &&
+              v.patients.length === PATIENT_IDS.length &&
               v.patients.every((p: { id?: string }) =>
-                ["erik", "ingrid", "ahmed", "maria", "lars"].includes(p.id ?? ""),
+                (PATIENT_IDS as readonly string[]).includes(p.id ?? ""),
               )
             );
           } catch {

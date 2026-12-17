@@ -10,7 +10,9 @@ import {
   fhirBundle,
   actions,
   setState,
+  sameDataset,
 } from "@/lib/vaarda";
+import { SYNTHEA_PROFILES } from "@/lib/synthea-cohort";
 
 describe("vårda AI safety and care rules", () => {
   beforeEach(() => actions.reset());
@@ -18,8 +20,29 @@ describe("vårda AI safety and care rules", () => {
     const s = initialState();
     expect(s.patients).toHaveLength(5);
     expect(s.patients.find((p) => p.id === "erik")).toMatchObject({ name: "Nils Lindqvist", age: 74, day: 3 });
-    expect(s.patients.find((p) => p.id === "ahmed")?.status).toBe("red");
-    expect(s.patients.find((p) => p.id === "maria")?.status).toBe("grey");
+    expect(s.patients.find((p) => p.id === "merle")?.status).toBe("red");
+    expect(s.patients.find((p) => p.id === "karine")?.status).toBe("grey");
+  });
+  it("takes the four other patients from Synthea, keeping their alerts", () => {
+    const s = initialState();
+    const others = s.patients.filter((p) => p.id !== "erik");
+    expect(others.map((p) => p.source)).toEqual(["synthea", "synthea", "synthea", "synthea"]);
+    others.forEach((p) =>
+      expect(p.weights[0]).toBe(
+        SYNTHEA_PROFILES[p.id as keyof typeof SYNTHEA_PROFILES].baselineWeight.value,
+      ),
+    );
+    expect(s.alerts.map((a) => [a.patientId, a.level])).toEqual([
+      ["merle", "red"],
+      ["karine", "grey"],
+      ["darius", "amber"],
+    ]);
+    expect(s.alerts.every((a) => s.patients.some((p) => p.id === a.patientId))).toBe(true);
+  });
+  it("recognises only saved sessions from the current dataset", () => {
+    expect(sameDataset(initialState())).toBe(true);
+    const old = { patients: ["erik", "ingrid", "ahmed", "maria", "lars"].map((id) => ({ id })) };
+    expect(sameDataset(old as never)).toBe(false);
   });
   it("every generated plan starts as a draft", () => {
     expect(parseDischarge(ERIK_NOTE).status).toBe("draft");

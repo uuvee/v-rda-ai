@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 
 import { engagementSummary } from "./engagement";
 
+import { SYNTHEA_PROFILES, efCategory } from "./synthea-cohort";
+
 export type Status = "green" | "amber" | "red" | "grey";
 export type ActivityState = "pending" | "completed" | "partial" | "missed" | "help";
 /** Length of the personalised recovery programme shown to patients and clinicians. */
@@ -79,6 +81,8 @@ export interface Patient {
   weights: number[];
   completion: number;
   history: string;
+  /** "synthea" = identity, diagnoses and medicines generated with Synthea (see synthea-cohort.ts). */
+  source?: "synthea";
 }
 export interface Plan {
   patientId: string;
@@ -119,6 +123,55 @@ Care team: HF nurse line 08:00-16:00. Outside these hours contact 1177 or 112 if
 export const DEMO_MESSAGE =
   "Weight up 1.5 kg since Tuesday, slept propped up on three pillows.";
 
+/**
+ * Builds a patient from a Synthea profile. Identity, age, diagnoses, medicines and the baseline
+ * weight come from Synthea; the day in the programme, home readings (baseline + offsets),
+ * status and completion are the scripted demo scenario.
+ */
+function syntheaPatient(
+  id: keyof typeof SYNTHEA_PROFILES,
+  name: string,
+  age: number,
+  day: number,
+  discharged: string,
+  clinician: string,
+  status: Status,
+  lastCheckIn: string,
+  homeWeightOffsets: number[],
+  completion: number,
+): Patient {
+  const profile = SYNTHEA_PROFILES[id];
+  const base = profile.baselineWeight.value;
+  const ef = profile.ejectionFraction.value;
+  return {
+    id,
+    name,
+    age,
+    day,
+    discharged,
+    lang: "en",
+    clinician,
+    status,
+    lastCheckIn,
+    weights: homeWeightOffsets.map((d) => Math.round((base + d) * 10) / 10),
+    completion,
+    history: `Synthea: ${efCategory(ef)} (EF ${ef}%), ${profile.conditions.length - 1} other active conditions, ${profile.medications.length} medicines.`,
+    source: "synthea",
+  };
+}
+
+/** Patient ids in the current demo dataset (used to validate saved sessions). */
+export const PATIENT_IDS = ["erik", "lani", "merle", "karine", "darius"] as const;
+
+/** True when a saved state holds exactly the current demo patients. */
+export function sameDataset(v: Partial<State> | null | undefined): boolean {
+  return (
+    Array.isArray(v?.patients) &&
+    v.patients.length === PATIENT_IDS.length &&
+    v.patients.every((p) => (PATIENT_IDS as readonly string[]).includes(p?.id))
+  );
+}
+
 const seedPatients: Patient[] = [
   {
     id: "erik",
@@ -134,62 +187,54 @@ const seedPatients: Patient[] = [
     completion: 0,
     history: "Synthetic: HFrEF, hypertension, recent admission.",
   },
-  {
-    id: "ingrid",
-    name: "Ingrid Lindberg",
-    age: 78,
-    day: 8,
-    discharged: "2026-11-20",
-    lang: "sv",
-    clinician: "Nurse Karin Ek",
-    status: "green",
-    lastCheckIn: "Today 07:45",
-    weights: [68.1, 68.0, 67.9, 68.0],
-    completion: 88,
-    history: "Synthetic: HFpEF, atrial fibrillation.",
-  },
-  {
-    id: "ahmed",
-    name: "Ahmed Hassan",
-    age: 65,
-    day: 6,
-    discharged: "2026-11-22",
-    lang: "ar",
-    clinician: "Dr Sara Holm",
-    status: "red",
-    lastCheckIn: "Today 06:30",
-    weights: [91.0, 91.8, 92.6, 93.2],
-    completion: 64,
-    history: "Synthetic: HFrEF, type 2 diabetes.",
-  },
-  {
-    id: "maria",
-    name: "Maria Nilsson",
-    age: 69,
-    day: 12,
-    discharged: "2026-11-16",
-    lang: "sv",
-    clinician: "Nurse Karin Ek",
-    status: "grey",
-    lastCheckIn: "2 days ago",
-    weights: [74.5, 74.4, 74.6],
-    completion: 41,
-    history: "Synthetic: HFmrEF, COPD.",
-  },
-  {
-    id: "lars",
-    name: "Lars Johansson",
-    age: 74,
-    day: 2,
-    discharged: "2026-11-26",
-    lang: "en",
-    clinician: "Dr Omar Said",
-    status: "amber",
-    lastCheckIn: "Yesterday 18:20",
-    weights: [88.0, 88.9],
-    completion: 55,
-    history: "Synthetic: new HF diagnosis.",
-  },
+  syntheaPatient(
+    "lani",
+    "Lani Durgan",
+    84,
+    8,
+    "2026-11-20",
+    "Nurse Karin Ek",
+    "green",
+    "Today 07:45",
+    [0, -0.1, -0.2, -0.1],
+    88,
+  ),
+  syntheaPatient(
+    "merle",
+    "Merle Kohler",
+    77,
+    6,
+    "2026-11-22",
+    "Dr Sara Holm",
+    "red",
+    "Today 06:30",
+    [0, 0.8, 1.6, 2.2],
+    64,
+  ),
+  syntheaPatient(
+    "karine",
+    "Karine Wolff",
+    84,
+    12,
+    "2026-11-16",
+    "Nurse Karin Ek",
+    "grey",
+    "2 days ago",
+    [0, -0.1, 0.1],
+    41,
+  ),
+  syntheaPatient(
+    "darius",
+    "Darius Krajcik",
+    84,
+    2,
+    "2026-11-26",
+    "Dr Omar Said",
+    "amber",
+    "Yesterday 18:20",
+    [0, 0.9],
+    55,
+  ),
 ];
 
 export function initialState(): State {
@@ -223,11 +268,11 @@ export function initialState(): State {
     alerts: [
       {
         id: "s1",
-        patientId: "ahmed",
+        patientId: "merle",
         level: "red",
         at: "06:30",
         trigger: "Reported breathlessness at rest",
-        quote: "صعوبة في التنفس وأنا جالس (synthetic)",
+        quote: "I'm short of breath just sitting in my chair. (synthetic)",
         rule: "Breathlessness at rest: call 112",
         acknowledged: false,
         resolved: false,
@@ -235,7 +280,7 @@ export function initialState(): State {
       },
       {
         id: "s2",
-        patientId: "maria",
+        patientId: "karine",
         level: "grey",
         at: "Yesterday",
         trigger: "Two missed check-ins",
@@ -247,7 +292,7 @@ export function initialState(): State {
       },
       {
         id: "s3",
-        patientId: "lars",
+        patientId: "darius",
         level: "amber",
         at: "Yesterday",
         trigger: "Reported medication confusion",
@@ -641,7 +686,9 @@ export function fhirBundle(s: State, id = "erik") {
 }
 
 // ---------- shared store ----------
-const KEY = "vaarda-ai-state-v1";
+/** Bumped when the demo dataset changes, so every visitor starts fresh once with the new data. */
+export const STATE_KEY = "vaarda-ai-state-v2";
+const KEY = STATE_KEY;
 let state: State = initialState();
 const listeners = new Set<() => void>();
 let loaded = false;
@@ -649,8 +696,12 @@ function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
+    localStorage.removeItem("vaarda-ai-state-v1"); // previous dataset: start fresh once
     const raw = localStorage.getItem(KEY);
-    if (raw) state = { ...initialState(), ...JSON.parse(raw) };
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (sameDataset(saved)) state = { ...initialState(), ...saved };
+    }
   } catch {
     /* ignore */
   }

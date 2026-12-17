@@ -34,6 +34,7 @@ import {
   type Status,
 } from "@/lib/vaarda";
 import { Panel, StatusBadge, Empty, Modal, WeightChart, exportJSON } from "./common";
+import { SYNTHEA_PROFILES, SYNTHEA_SOURCE, efCategory } from "@/lib/synthea-cohort";
 import { toast } from "sonner";
 import { engagementSummary } from "@/lib/engagement";
 
@@ -118,7 +119,7 @@ export function Clinician({ section = "/" }: { section?: Section }) {
 }
 const descriptions: Record<Section, string> = {
   "/": "",
-  "/patients": "Five fictional patients. One connected care journey.",
+  "/patients": "Five synthetic patients, four generated with Synthea. One connected care journey.",
   "/discharge-planning": "From discharge instructions to a clinician-approved recovery journey.",
   "/follow-up": "Prepare a focused consultation with the full recovery picture.",
   "/alerts": "Patient-reported signals, routed by approved clinical rules.",
@@ -318,7 +319,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
               when: "Day 7 · Booking required",
             },
             {
-              name: "Ingrid Lindberg",
+              name: "Lani Durgan",
               type: "HF nurse follow-up",
               date: "30",
               month: "NOV",
@@ -467,6 +468,7 @@ function PatientTable({
                       <strong>{p.name}</strong>
                       <small>
                         {p.age} years · SYN-{p.id.toUpperCase()}
+                        {p.source === "synthea" ? " · Synthea" : ""}
                       </small>
                     </div>
                   </div>
@@ -828,6 +830,33 @@ function Alerts({ s }: { s: State }) {
   );
 }
 
+function SyntheaRecord({ id }: { id: string }) {
+  const profile = SYNTHEA_PROFILES[id as keyof typeof SYNTHEA_PROFILES];
+  if (!profile) return null;
+  const ef = profile.ejectionFraction;
+  return (
+    <div className="source-note">
+      <strong>Synthea synthetic record</strong> · not a real person ·{" "}
+      <a href={SYNTHEA_SOURCE.url} target="_blank" rel="noreferrer" className="underline">
+        about Synthea
+      </a>
+      <br />
+      {profile.sex === "F" ? "Female" : "Male"} · {profile.city} · Heart failure since{" "}
+      {profile.heartFailureSince} · EF {ef.value}% ({efCategory(ef.value)}, {ef.date}) · Clinic
+      weight {profile.baselineWeight.value} kg ({profile.baselineWeight.date})
+      <details className="mt-2">
+        <summary>Active conditions ({profile.conditions.length})</summary>
+        {profile.conditions.join(" · ")}
+      </details>
+      <details>
+        <summary>Medication list as generated ({profile.medications.length})</summary>
+        {profile.medications.join(" · ")}
+      </details>
+      <span>Home readings after discharge, check-ins and alerts are scripted for the demo.</span>
+    </div>
+  );
+}
+
 export function PatientProfile({ patient, onClose }: { patient: Patient; onClose: () => void }) {
   const s = useVaarda();
   const [tab, setTab] = useState("record");
@@ -847,6 +876,7 @@ export function PatientProfile({ patient, onClose }: { patient: Patient; onClose
           </div>
           <StatusBadge status={patient.status} />
         </div>
+        {patient.source === "synthea" && <SyntheaRecord id={patient.id} />}
         <div className="view-switch">
           <Button
             variant="ghost"
@@ -1116,6 +1146,72 @@ function Impact() {
           <div className="metric-value">Pending</div>
           <p className="metric-foot">Prospective evaluation required</p>
         </div>
+      </div>
+      <div className="mb-6">
+        <Panel
+          title="Why the first weeks matter"
+          subtitle="Published Swedish heart failure data · real-world statistics, not vårda AI results"
+        >
+          <div className="panel-body stack">
+            <div className="overview-stats">
+              {[
+                {
+                  value: "20.3%",
+                  label: "Readmitted for any cause within 30 days of discharge",
+                  ref: "a",
+                },
+                {
+                  value: "60.1%",
+                  label: "Of first-year readmissions happened in the first 3 months",
+                  ref: "a",
+                },
+                {
+                  value: "63%",
+                  label: "Of readmissions were caused by worsening heart failure",
+                  ref: "a",
+                },
+                {
+                  value: "2.2%",
+                  label: "Of the Stockholm region's population living with heart failure",
+                  ref: "b",
+                },
+              ].map((m) => (
+                <div className="metric" key={m.label}>
+                  <div className="metric-value text-primary">{m.value}</div>
+                  <p className="metric-foot">
+                    {m.label} <sup>{m.ref}</sup>
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="source-note">
+              <sup>a</sup> Wideqvist M, Cui X, Magnusson C, Schaufelberger M, Fu M.{" "}
+              <a
+                className="underline"
+                href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8006673/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hospital readmissions of patients with heart failure from real world: timing and
+                associated risk factors
+              </a>
+              . ESC Heart Failure 2021;8(2):1388–97. 448 patients discharged alive in 2016,
+              Sahlgrenska University Hospital/Östra, Gothenburg (single centre).
+              <br />
+              <sup>b</sup> Zarrinkoub R, et al.{" "}
+              <a
+                className="underline"
+                href="https://pubmed.ncbi.nlm.nih.gov/23645498/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                The epidemiology of heart failure, based on data for 2.1 million inhabitants in
+                Sweden
+              </a>
+              . Eur J Heart Fail 2013;15(9):995–1002.
+            </div>
+          </div>
+        </Panel>
       </div>
       <div className="two-col">
         <Panel title="Traditional workflow">

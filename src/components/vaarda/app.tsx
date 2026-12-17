@@ -30,7 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { actions, useVaarda, setState, type State } from "@/lib/vaarda";
+import { actions, useVaarda, setState, sameDataset, STATE_KEY, type State } from "@/lib/vaarda";
 import { readDemoSession, saveDemoSession } from "@/lib/demo-session.functions";
 import {
   Clinician,
@@ -83,10 +83,10 @@ export function VaardaApp({
     read({ data: { token } })
       .then((r) => {
         if (cancelled) return;
-        if (r.ok && r.state && !localStorage.getItem("vaarda-ai-state-v1")) {
+        if (r.ok && r.state && !localStorage.getItem(STATE_KEY)) {
           try {
             const v = JSON.parse(r.state) as State;
-            if (v.patients?.length === 5) setState(() => v);
+            if (sameDataset(v)) setState(() => v);
           } catch {
             /* local backup */
           }
