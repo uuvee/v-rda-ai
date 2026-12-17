@@ -842,8 +842,11 @@ function SyntheaRecord({ id }: { id: string }) {
       </a>
       <br />
       {profile.sex === "F" ? "Female" : "Male"} · {profile.city} · Heart failure since{" "}
-      {profile.heartFailureSince} · EF {ef.value}% ({efCategory(ef.value)}, {ef.date}) · Clinic
-      weight {profile.baselineWeight.value} kg ({profile.baselineWeight.date})
+      {profile.heartFailureSince} ·{" "}
+      {ef
+        ? `EF ${ef.value}% (${efCategory(ef.value)}, ${ef.date})`
+        : `EF not yet measured · NT-proBNP ${profile.ntProBnp?.value} pg/mL (${profile.ntProBnp?.date})`}{" "}
+      · Clinic weight {profile.baselineWeight.value} kg ({profile.baselineWeight.date})
       <details className="mt-2">
         <summary>Active conditions ({profile.conditions.length})</summary>
         {profile.conditions.join(" · ")}

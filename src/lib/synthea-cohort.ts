@@ -15,8 +15,10 @@ export interface SyntheaProfile {
   sex: "F" | "M";
   city: string;
   heartFailureSince: string;
-  /** Latest left ventricular ejection fraction observation (%) and its date. */
-  ejectionFraction: { value: number; date: string };
+  /** Latest left ventricular ejection fraction (%) on or before discharge; null if none yet. */
+  ejectionFraction: { value: number; date: string } | null;
+  /** NT-proBNP (pg/mL) at diagnosis, shown when no ejection fraction is available yet. */
+  ntProBnp?: { value: number; date: string };
   /** Last clinic body weight (kg) recorded on or before discharge, and its date. */
   baselineWeight: { value: number; date: string };
   conditions: string[];
@@ -74,7 +76,8 @@ export const SYNTHEA_PROFILES: Record<"merle" | "darius" | "karine" | "lani", Sy
     sex: "M",
     city: "Boxford, MA",
     heartFailureSince: "2026-11-22",
-    ejectionFraction: { value: 48.9, date: "2026-12-09" },
+    ejectionFraction: null,
+    ntProBnp: { value: 1925.4, date: "2026-11-22" },
     baselineWeight: { value: 92.4, date: "2026-11-22" },
     conditions: [
       "Chronic congestive heart failure",

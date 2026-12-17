@@ -9,7 +9,7 @@ Four of the five demo patients (Lani Durgan, Merle Kohler, Karine Wolff, Darius 
 | Name, age, sex, town | Day in the 14-day programme, discharge date, assigned clinician |
 | Active conditions, including the heart failure diagnosis and its date | Daily home weights after discharge (Synthea baseline weight + small offsets) |
 | Medication list, as generated | Check-ins, patient quotes, alerts and status |
-| Latest ejection fraction and last clinic weight | |
+| Latest ejection fraction (or NT-proBNP when no ejection fraction was recorded before discharge) and last clinic weight | |
 
 The HFrEF / HFmrEF / HFpEF label is derived from the Synthea ejection fraction using the ESC 2021 cut-offs (≤40%, 41–49%, ≥50%). Synthea's medication lists can contain overlapping drugs (for example two doses of the same statin); they are shown as generated.
 

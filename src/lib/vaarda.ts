@@ -142,7 +142,11 @@ function syntheaPatient(
 ): Patient {
   const profile = SYNTHEA_PROFILES[id];
   const base = profile.baselineWeight.value;
-  const ef = profile.ejectionFraction.value;
+  const ef = profile.ejectionFraction?.value;
+  const heart =
+    ef === undefined
+      ? `new heart failure diagnosis, EF not yet measured`
+      : `${efCategory(ef)} (EF ${ef}%)`;
   return {
     id,
     name,
@@ -155,7 +159,7 @@ function syntheaPatient(
     lastCheckIn,
     weights: homeWeightOffsets.map((d) => Math.round((base + d) * 10) / 10),
     completion,
-    history: `Synthea: ${efCategory(ef)} (EF ${ef}%), ${profile.conditions.length - 1} other active conditions, ${profile.medications.length} medicines.`,
+    history: `Synthea: ${heart}, ${profile.conditions.length - 1} other active conditions, ${profile.medications.length} medicines.`,
     source: "synthea",
   };
 }
