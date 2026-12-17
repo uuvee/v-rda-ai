@@ -30,7 +30,7 @@ export const SYNTHEA_SOURCE = {
   url: "https://synthetichealth.github.io/synthea/",
   licence: "Software Apache-2.0; synthetic data public domain",
   seed: 2026,
-  population: "1,000 synthetic Massachusetts residents aged 65–90; 15 living with heart failure",
+  population: "1,000 synthetic Massachusetts residents aged 65-90; 15 living with heart failure",
 } as const;
 
 export const SYNTHEA_PROFILES: Record<"merle" | "darius" | "karine" | "lani", SyntheaProfile> = {

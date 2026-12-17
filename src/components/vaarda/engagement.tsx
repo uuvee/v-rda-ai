@@ -88,7 +88,7 @@ export function Achievements({ s }: { s: State }) {
   return (
     <section className="patient-section" aria-labelledby="ach-title">
       <h2 id="ach-title">Your achievements</h2>
-      <p className="engage-note">For taking part and staying in touch — never for test results.</p>
+      <p className="engage-note">For taking part and staying in touch - never for test results.</p>
       <ul className="badge-grid">
         {list.map((a) => {
           const Icon = badgeIcons[a.id] ?? Award;
@@ -123,7 +123,7 @@ export function WeekCalendar({ s, day }: { s: State; day: number }) {
           </li>
         ))}
       </ol>
-      <p className="engage-note">Filled days had a check-in. Open days are simply open — nothing is lost.</p>
+      <p className="engage-note">Filled days had a check-in. Open days are simply open - nothing is lost.</p>
     </section>
   );
 }
@@ -157,7 +157,7 @@ export function UpcomingMilestones({ day }: { day: number }) {
       {next.map((m) => (
         <li key={m.day}>
           <p>
-            <strong>Day {m.day}</strong> · {m.title} — in {m.day - day} day{m.day - day === 1 ? "" : "s"}
+            <strong>Day {m.day}</strong> · {m.title} - in {m.day - day} day{m.day - day === 1 ? "" : "s"}
           </p>
         </li>
       ))}

@@ -11,7 +11,7 @@ Four of the five demo patients (Lani Durgan, Merle Kohler, Karine Wolff, Darius 
 | Medication list, as generated | Check-ins, patient quotes, alerts and status |
 | Latest ejection fraction (or NT-proBNP when no ejection fraction was recorded before discharge) and last clinic weight | |
 
-The HFrEF / HFmrEF / HFpEF label is derived from the Synthea ejection fraction using the ESC 2021 cut-offs (≤40%, 41–49%, ≥50%). Synthea's medication lists can contain overlapping drugs (for example two doses of the same statin); they are shown as generated.
+The HFrEF / HFmrEF / HFpEF label is derived from the Synthea ejection fraction using the ESC 2021 cut-offs (≤40%, 41-49%, ≥50%). Synthea's medication lists can contain overlapping drugs (for example two doses of the same statin); they are shown as generated.
 
 Mr. Lindqvist, the guided-demo patient, is hand-written and unchanged.
 

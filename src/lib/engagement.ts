@@ -2,7 +2,7 @@ import type { State } from "./vaarda";
 
 /**
  * Patient engagement layer. Everything here rewards participation and
- * communication only — never clinical measurements, adherence or outcomes —
+ * communication only - never clinical measurements, adherence or outcomes -
  * and is derived purely from recorded shared state.
  */
 
@@ -83,7 +83,7 @@ export function achievements(s: State, patientId = "erik"): Achievement[] {
 
 /**
  * Supportive message. When the latest check-in needs review, it never
- * celebrates — it points to the care team instead of reassuring.
+ * celebrates - it points to the care team instead of reassuring.
  */
 export function supportMessage(s: State, activities: { state: string }[]) {
   const latest = s.checkIns[s.checkIns.length - 1];

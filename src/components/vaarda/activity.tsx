@@ -96,7 +96,7 @@ export function ActivityScreen({
     const res = actions.recordWeight(activity.id, kg);
     setSaving(false);
     if (!res) {
-      setError(sv ? "Det gick inte att spara. Din siffra finns kvar — försök igen." : "That didn't save. Your number is still here — please try again.");
+      setError(sv ? "Det gick inte att spara. Din siffra finns kvar - försök igen." : "That didn't save. Your number is still here - please try again.");
       return;
     }
     setVerify(null);
@@ -154,7 +154,7 @@ export function ActivityScreen({
     setUnable(false);
     setOutcome({
       title: sv ? "Tack för att du berättade." : "Thank you for letting us know.",
-      detail: `${reason} — ${sv ? "delat med ditt vårdteam" : "shared with your care team as missing information"}`,
+      detail: `${reason} - ${sv ? "delat med ditt vårdteam" : "shared with your care team as missing information"}`,
       instructions: [],
       correctable: false,
     });
@@ -175,7 +175,7 @@ export function ActivityScreen({
           <section className="act-safety" role="alert">
             <ShieldAlert />
             <div>
-              <strong>{sv ? "Viktigt från ditt vårdteam" : "Important — from your care team's approved plan"}</strong>
+              <strong>{sv ? "Viktigt från ditt vårdteam" : "Important - from your care team's approved plan"}</strong>
               {outcome.instructions.map((i) => (
                 <p key={i}>{i}</p>
               ))}
@@ -366,7 +366,7 @@ export function ActivityScreen({
       <div className="act-source">
         <span>{sv ? "Status" : "Status"}</span>
         <p>{activity.time}</p>
-        <small>{sv ? "Simulerad bokning — bekräftas av vårdteamet." : "Simulated booking — your care team confirms the date, time and place."}</small>
+        <small>{sv ? "Simulerad bokning - bekräftas av vårdteamet." : "Simulated booking - your care team confirms the date, time and place."}</small>
       </div>
       <div className="act-actions">
         <Button size="lg" onClick={onBack}>{sv ? "Tillbaka till dagens plan" : "Back to today's plan"}</Button>

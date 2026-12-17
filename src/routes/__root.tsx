@@ -82,14 +82,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "vårda AI — Care doesn't end at discharge." },
+      { title: "vårda AI - Care doesn't end at discharge." },
       {
         name: "description",
         content:
           "Synthetic care-transition orchestration with clinician-approved recovery journeys.",
       },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "vårda AI — Care doesn't end at discharge." },
+      { property: "og:title", content: "vårda AI - Care doesn't end at discharge." },
       {
         property: "og:description",
         content:

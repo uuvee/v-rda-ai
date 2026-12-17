@@ -168,7 +168,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
     else if (a === "largeText") actions.prefs({ largeText: true });
     else if (a === "voice") actions.prefs({ channel: "voice" });
     else if (a === "reminder") setPrefs(true);
-    else toast.info("Simulated call to the HF nurse line (08:00–16:00).");
+    else toast.info("Simulated call to the HF nurse line (08:00-16:00).");
   };
   const patientNav = [
     { key: "today", label: "today", Icon: Home },
@@ -277,7 +277,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                   href="tel:+46000000000"
                   onClick={(e) => {
                     e.preventDefault();
-                    toast.info("Simulated call to the HF nurse line (08:00–16:00).");
+                    toast.info("Simulated call to the HF nurse line (08:00-16:00).");
                   }}
                 >
                   <Phone /> {lang === "sv" ? "Kontakta vårdteamet" : "Contact your care team"}
@@ -602,14 +602,14 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
               <h3>
                 {response.status === "red"
                   ? lang === "sv"
-                    ? "Brådskande — ring 112 nu"
-                    : "Urgent — call 112 now"
+                    ? "Brådskande - ring 112 nu"
+                    : "Urgent - call 112 now"
                   : response.status === "amber"
                     ? lang === "sv"
                       ? "Kontakta ditt vårdteam idag"
                       : "Please contact your care team today"
                     : response.status === "grey"
-                      ? "Clinical review needed — insufficient information"
+                      ? "Clinical review needed - insufficient information"
                       : lang === "sv"
                         ? "Tack för din avstämning"
                         : "Thank you for checking in"}
@@ -643,8 +643,8 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
           <h1>{t(lang, "messages")}</h1>
           <div className="notice mt-5">
             {lang === "sv"
-              ? "Simulerade meddelanden — inga SMS eller samtal skickas."
-              : "Simulated communications — no real SMS or calls are sent."}
+              ? "Simulerade meddelanden - inga SMS eller samtal skickas."
+              : "Simulated communications - no real SMS or calls are sent."}
           </div>
           <div className="view-switch mt-5">
             {(["app", "sms", "voice"] as const).map((ch) => (
@@ -700,7 +700,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
                     ? `${value} kg doesn't look right. Please check the number and send it again.`
                     : res.hits.length
                       ? res.hits.map((h) => h.instruction).join(" ")
-                      : `Weight recorded: ${value} kg. Thank you — your care team can see it.`;
+                      : `Weight recorded: ${value} kg. Thank you - your care team can see it.`;
                 }
                 setChat([...chat, chatInput, reply]);
                 if (s.channel === "voice") speak(reply);
@@ -713,7 +713,7 @@ export function PatientPortal({ live = false }: { live?: boolean }) {
           <div className="patient-section">
             <h2>{lang === "sv" ? "Ditt vårdteam" : "Your care team"}</h2>
             <p className="text-xs text-muted-foreground mt-3">
-              Dr Sara Holm · HF nurse line · 08:00–16:00
+              Dr Sara Holm · HF nurse line · 08:00-16:00
             </p>
             <p className="text-xs text-muted-foreground mt-3">
               Non-emergency advice: 1177. Emergency: 112.

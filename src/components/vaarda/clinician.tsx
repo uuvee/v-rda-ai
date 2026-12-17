@@ -353,7 +353,7 @@ function Overview({ s, onPatient }: { s: State; onPatient: (p: Patient) => void 
         <div>
           <h3>Clinical instructions. Connected recovery.</h3>
           <p>
-            Turn a discharge summary into a personalised journey — with your approval at every step.
+            Turn a discharge summary into a personalised journey - with your approval at every step.
           </p>
         </div>
         <div className="banner-actions">
@@ -412,7 +412,7 @@ function PatientTable({
         <div className="flex items-center gap-2">
           <select aria-label="Sort patients" value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="priority">Priority first</option>
-            <option value="name">Name A–Z</option>
+            <option value="name">Name A-Z</option>
           </select>
           <div className="segmented" role="group" aria-label="Filter patient status">
             {(
@@ -488,7 +488,7 @@ function PatientTable({
                 </td>
                 <td>
                   {s.appointments.find((x) => x.patientId === p.id && x.status !== "completed")
-                    ?.type ?? <span className="text-muted-foreground">—</span>}
+                    ?.type ?? <span className="text-muted-foreground">-</span>}
                   <div className="text-xs text-muted-foreground">
                     {s.appointments.find((x) => x.patientId === p.id && x.status !== "completed")
                       ?.when ?? p.clinician}
@@ -533,7 +533,7 @@ export function Planning() {
     window.setTimeout(() => {
       actions.generate();
       setBusy(false);
-      toast.success("Draft recovery plan generated — simulated AI");
+      toast.success("Draft recovery plan generated - simulated AI");
     }, 600);
   };
   return (
@@ -655,7 +655,7 @@ export function Planning() {
                     <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
                       <span className="flag">
                         {a.flag === "missing"
-                          ? "Threshold not in source — no threshold will be applied"
+                          ? "Threshold not in source - no threshold will be applied"
                           : a.flag === "ambiguous"
                             ? "Confirm source wording and safe activity instructions"
                             : "Clinician confirmation required"}
@@ -988,7 +988,7 @@ function Appointments({ s }: { s: State }) {
   return (
     <>
       <div className="notice mb-5">
-        Simulated hospital booking — no appointments are made with a real hospital.
+        Simulated hospital booking - no appointments are made with a real hospital.
       </div>
       <Panel
         title="Recovery appointments"
@@ -1066,7 +1066,7 @@ export function Interoperability() {
   return (
     <>
       <div className="notice mb-5">
-        Simulated FHIR interoperability — no live EHR connection. Example FHIR R4 resources; formal
+        Simulated FHIR interoperability - no live EHR connection. Example FHIR R4 resources; formal
         conformance has not been validated.
       </div>
       <div className="flex flex-wrap gap-3 mb-6">
@@ -1080,7 +1080,7 @@ export function Interoperability() {
           variant="outline"
           onClick={() => {
             actions.sync();
-            toast.success("Simulated EHR synchronisation recorded — no external data sent");
+            toast.success("Simulated EHR synchronisation recorded - no external data sent");
           }}
         >
           <RefreshCw /> Simulate EHR Synchronisation
@@ -1198,7 +1198,7 @@ function Impact() {
                 Hospital readmissions of patients with heart failure from real world: timing and
                 associated risk factors
               </a>
-              . ESC Heart Failure 2021;8(2):1388–97. 448 patients discharged alive in 2016,
+              . ESC Heart Failure 2021;8(2):1388-97. 448 patients discharged alive in 2016,
               Sahlgrenska University Hospital/Östra, Gothenburg (single centre).
               <br />
               <sup>b</sup> Zarrinkoub R, et al.{" "}
@@ -1211,7 +1211,7 @@ function Impact() {
                 The epidemiology of heart failure, based on data for 2.1 million inhabitants in
                 Sweden
               </a>
-              . Eur J Heart Fail 2013;15(9):995–1002.
+              . Eur J Heart Fail 2013;15(9):995-1002.
             </div>
           </div>
         </Panel>
@@ -1254,10 +1254,10 @@ function Impact() {
               completion, understanding, escalation timeliness, engagement and satisfaction.
             </p>
             {[
-              "Phase 1 — Heart failure: clinical interpretation and clinician-controlled recovery",
-              "Phase 2 — Clinical expansion: rehabilitation, orthopaedics and post-surgical pathways",
-              "Phase 3 — Healthcare integration: real EHR, bookings, secure communications and clinical validation",
-              "Phase 4 — Confidential, voluntary workforce well-being module (planned, not implemented)",
+              "Phase 1 - Heart failure: clinical interpretation and clinician-controlled recovery",
+              "Phase 2 - Clinical expansion: rehabilitation, orthopaedics and post-surgical pathways",
+              "Phase 3 - Healthcare integration: real EHR, bookings, secure communications and clinical validation",
+              "Phase 4 - Confidential, voluntary workforce well-being module (planned, not implemented)",
             ].map((x) => (
               <div className="source-note" key={x}>
                 {x}
@@ -1310,7 +1310,7 @@ function Governance() {
       "Clinical validation",
     ],
     [
-      "Cybersecurity · §17.2–17.4",
+      "Cybersecurity · §17.2-17.4",
       "Isolated demo sessions",
       "Clinical authentication & penetration testing",
     ],
@@ -1339,7 +1339,7 @@ function Governance() {
       <div className="mt-6">
         <Panel
           title="EU MDR Annex I · Regulatory readiness"
-          subtitle="Proposed safeguards — not a compliance certification"
+          subtitle="Proposed safeguards - not a compliance certification"
         >
           <div className="table-scroll">
             <table className="governance-table">

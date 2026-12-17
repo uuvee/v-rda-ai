@@ -167,7 +167,7 @@ export function DemoMode() {
         <h2>A connected recovery journey, in 90 seconds.</h2>
         <p>
           Mr. Lindqvist's discharge note becomes a clinician-approved plan, his check-ins become clinical
-          insight — and every step stays under human control.
+          insight - and every step stays under human control.
         </p>
         <Button size="lg" onClick={start}>
           <Play /> Start Demo
@@ -225,7 +225,7 @@ export function DemoMode() {
                 ))}
             </ul>
             <p className="hint">
-              Record a weight or complete an activity on Mr. Lindqvist's phone — it appears here instantly.
+              Record a weight or complete an activity on Mr. Lindqvist's phone - it appears here instantly.
             </p>
           </div>
         )}
@@ -306,7 +306,7 @@ export function DemoMode() {
     <div className="demo-mode">
       <div className="demo-bar">
         <div className="demo-title">
-          <strong>vårda AI — A connected recovery journey</strong>
+          <strong>vårda AI - A connected recovery journey</strong>
           <small>
             {started ? `Step ${step + 1} of 8 · ${steps[step]}` : "Synthetic data · simulated AI"}
           </small>

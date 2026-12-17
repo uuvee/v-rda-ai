@@ -113,7 +113,7 @@ export interface State {
   gamification?: boolean;
 }
 
-export const ERIK_NOTE = `SYNTHETIC AND ILLUSTRATIVE NOTE — NOT REAL PATIENT DATA.
+export const ERIK_NOTE = `SYNTHETIC AND ILLUSTRATIVE NOTE - NOT REAL PATIENT DATA.
 Nils Lindqvist, 74, discharged after admission for heart failure decompensation. He was reviewed by Dr Sara Holm on the ward. Speaks Swedish and English; prefers SMS and voice reminders.
 Continue furosemide 40 mg each morning at 08:00 and bisoprolol 2.5 mg each morning. He should weigh himself every morning after voiding and before breakfast. Please check blood pressure daily at 10:00 using the home monitor.
 He may walk at a comfortable pace for 10 minutes daily around midday and should stop if unusually breathless. Blood tests for kidney function and potassium are needed on day 4; booking not yet confirmed. HF nurse telephone follow-up on day 3. Cardiology clinic follow-up in about two weeks, at the end of the 14-day plan.
@@ -251,7 +251,7 @@ export function initialState(): State {
         id: "a1",
         patientId: "erik",
         type: "Laboratory: kidney function and potassium",
-        when: "Day 4 — proposed, not yet booked",
+        when: "Day 4 - proposed, not yet booked",
         status: "required",
       },
       {
@@ -265,7 +265,7 @@ export function initialState(): State {
         id: "a3",
         patientId: "erik",
         type: "Cardiology clinic follow-up",
-        when: "Day 14 — date to confirm",
+        when: "Day 14 - date to confirm",
         status: "required",
       },
     ],
@@ -338,7 +338,7 @@ export function parseDischarge(note: string, patientId = "erik"): Plan {
       source: sent("weigh"),
       monitoring: "Weight (kg)",
       escalation: n.includes("2 kg")
-        ? "Weight gain of 2 kg over 3 days — nurse review same day"
+        ? "Weight gain of 2 kg over 3 days - nurse review same day"
         : "Not specified",
     });
   if (n.includes("furosemide") || n.includes("bisoprolol"))
@@ -427,8 +427,8 @@ export function parseDischarge(note: string, patientId = "erik"): Plan {
       frequency: "Unclear",
       explanation: "Clinician confirmation required before showing to patient.",
       source: sent("spironolactone"),
-      monitoring: "—",
-      escalation: "—",
+      monitoring: "-",
+      escalation: "-",
       flag: "confirm",
     });
   if (n.includes("2 kg"))
@@ -446,7 +446,7 @@ export function parseDischarge(note: string, patientId = "erik"): Plan {
       level: "amber",
       criterion: "New breathlessness when lying flat or needing extra pillows",
       instruction:
-        "Please contact the HF nurse line today (08:00–16:00). Outside these hours call 1177. If breathless at rest, chest pain or fainting, call 112 now.",
+        "Please contact the HF nurse line today (08:00-16:00). Outside these hours call 1177. If breathless at rest, chest pain or fainting, call 112 now.",
     });
   if (n.includes("112"))
     rules.push({
@@ -492,7 +492,7 @@ const SIGNALS: { key: string; label: string; re: RegExp }[] = [
     re: /confus|unsure|which pill|förvirr/i,
   },
 ];
-/** Simulated AI extraction — symptoms only, never diagnoses. */
+/** Simulated AI extraction - symptoms only, never diagnoses. */
 export function extractSignals(text: string) {
   return SIGNALS.filter((s) => s.re.test(text)).map(({ key, label }) => ({ key, label }));
 }
@@ -540,14 +540,14 @@ export function buildBrief(s: State, id: string): string {
   const last = ci.at(-1);
   const alerts = s.alerts.filter((a) => a.patientId === id && !a.resolved);
   return [
-    `SIMULATED 30-SECOND PRE-CALL BRIEF — for clinician review. Synthetic data.`,
+    `SIMULATED 30-SECOND PRE-CALL BRIEF - for clinician review. Synthetic data.`,
     `Patient: ${p.name}, ${p.age}`,
     `Recovery day: ${p.day} of ${PROGRAMME_DAYS}`,
     `Recovery progress: ${done.length} of ${acts.length} plan activities recorded completed today.`,
     `Completed: ${done.join(", ") || "none recorded"}`,
     `Missed / help requested: ${missed.join(", ") || "none recorded"}`,
     `Medication (patient-reported, not verified): ${med ? med.state : "no approved medication activity"}`,
-    `Weights (patient-reported): ${p.weights.join(" → ")} kg — trend not interpreted.`,
+    `Weights (patient-reported): ${p.weights.join(" → ")} kg - trend not interpreted.`,
     `Today's recorded measurements (patient-reported): ${measured.join("; ") || "none recorded"}`,
     `Blood pressure (patient-reported): ${
       [
@@ -561,7 +561,7 @@ export function buildBrief(s: State, id: string): string {
     last
       ? `Original patient statement: "${last.text}"`
       : `Original patient statement: none recorded`,
-    `Review status: ${alerts.map((a) => `${a.level.toUpperCase()} — ${a.rule}`).join("; ") || "No approved rule triggered by available information"}`,
+    `Review status: ${alerts.map((a) => `${a.level.toUpperCase()} - ${a.rule}`).join("; ") || "No approved rule triggered by available information"}`,
     `Missing / uncertain: ${
       acts
         .filter((a) => a.flag)
@@ -572,7 +572,7 @@ export function buildBrief(s: State, id: string): string {
       ? (() => {
           const e = engagementSummary(s, id);
           return [
-            `Engagement (participation only — not used for clinical risk or priority): ${e.checkIns} check-ins on ${e.connectedDays} day(s); ${e.completed.length} activities completed, ${e.missed.length} missed, ${e.help.length} help requests.`,
+            `Engagement (participation only - not used for clinical risk or priority): ${e.checkIns} check-ins on ${e.connectedDays} day(s); ${e.completed.length} activities completed, ${e.missed.length} missed, ${e.help.length} help requests.`,
             `Reported barriers: ${e.barriers.join("; ") || "none reported"}. Communication preferences: ${e.preferences.join(", ")}.`,
           ];
         })()
@@ -596,7 +596,7 @@ export function fhirBundle(s: State, id = "erik") {
   return {
     resourceType: "Bundle",
     type: "collection",
-    meta: { tag: [{ display: "Synthetic — simulated, not formally validated" }] },
+    meta: { tag: [{ display: "Synthetic - simulated, not formally validated" }] },
     entry: [
       entry({
         resourceType: "Patient",
@@ -635,7 +635,7 @@ export function fhirBundle(s: State, id = "erik") {
         status: "active",
         intent: "order",
         subject: { reference: `Patient/${id}` },
-        note: [{ text: "Per discharge note — synthetic" }],
+        note: [{ text: "Per discharge note - synthetic" }],
       }),
       ...p.weights.map((w, i) =>
         entry({
@@ -1004,7 +1004,7 @@ export const actions = {
         level: h.level,
         at: now(),
         trigger: sig.map((x) => x.label).join("; ") || "Weight change",
-        quote: text || "—",
+        quote: text || "-",
         rule: `${h.criterion} (approved by ${s.plans["erik"]?.approvedBy})`,
         acknowledged: false,
         resolved: false,
@@ -1018,7 +1018,7 @@ export const actions = {
           at: now(),
           trigger: sig.map((x) => x.label).join("; "),
           quote: text,
-          rule: "No matching approved criterion — uncertainty requires clinician review",
+          rule: "No matching approved criterion - uncertainty requires clinician review",
           acknowledged: false,
           resolved: false,
           action: "",
@@ -1063,7 +1063,7 @@ export const actions = {
   sync: () =>
     setState((s) => ({
       ...s,
-      sync: [`${now()} — simulated sync, ${fhirBundle(s).entry.length} resources`, ...s.sync],
+      sync: [`${now()} - simulated sync, ${fhirBundle(s).entry.length} resources`, ...s.sync],
     })),
   prefs: (p: Partial<Pick<State, "lang" | "largeText" | "contrast" | "simple" | "channel" | "gamification">>) =>
     setState((s) => ({ ...s, ...p })),
